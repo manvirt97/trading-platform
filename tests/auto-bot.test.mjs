@@ -81,3 +81,34 @@ test('bot deployment has actual cron plus no private broker API',()=>{
  assert.match(api,/userId\(request,env\)/);assert.match(api,/BOT_OWNER_UID/);assert.match(main,/\/bot\.html/);
  assert.doesNotMatch(worker,/private\/AddOrder|api\/v2\/add_order/);
 });
+
+test('gapped crossover cannot enter or fabricate an exit for an enabled paper bot',()=>{
+ const bars=crossoverBars(),tick=market(bars),now=tick.fetchedAt;
+ const enabled=initialBot();enabled.enabled=true;
+ // Positive control: the same complete history really produces an entry.
+ const entry=advanceBot(enabled,tick,now);
+ assert.equal(entry.trade?.action,'PAPER_BUY');
+ const gapped=bars.filter((_,i)=>i!==20);
+ const invalid={...tick,bars:gapped};
+ const rejected=advanceBot(enabled,invalid,now);
+ assert.equal(rejected.state.lastSignal,'NO_DATA');
+ assert.match(rejected.reason,/Incomplete five-minute candles/);
+ assert.equal(rejected.trade,null);
+ assert.equal(rejected.state.position,null);
+ assert.equal(rejected.state.cash,enabled.cash);
+ assert.deepEqual(rejected.state.events,enabled.events);
+ assert.equal(rejected.state.lastProcessedBar,enabled.lastProcessedBar);
+ // A fresh stop-triggering quote must not fabricate an exit from invalid history.
+ const stop=entry.state.position.entry*.97;
+ const exitTick={...market(bars,stop,stop+.1),fetchedAt:now+60000};
+ const validExit=advanceBot(entry.state,exitTick,now+60000);
+ assert.equal(validExit.trade?.action,'PAPER_SELL');
+ assert.equal(validExit.trade.reason,'STOP');
+ const blocked=advanceBot(entry.state,{...exitTick,bars:gapped},now+60000);
+ assert.equal(blocked.state.lastSignal,'NO_DATA');
+ assert.match(blocked.reason,/Incomplete five-minute candles/);
+ assert.equal(blocked.trade,null);
+ for(const key of ['position','cash','realizedPnl','dayPnl','events','lastProcessedBar']){
+  assert.deepEqual(blocked.state[key],entry.state[key],key);
+ }
+});
