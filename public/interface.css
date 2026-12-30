@@ -1,0 +1,67 @@
+/* Screen UI only. Preserve native theme colors, print and exported content. */
+@media screen {
+  :root {
+    --ui-unit: 8px;
+    --ui-gap: calc(2 * var(--ui-unit));
+    --ui-pad: calc(3 * var(--ui-unit));
+    --ui-meta: 12px;
+    --ui-copy: 14px;
+    --ui-section: 18px;
+    --ui-title: clamp(24px,2.4vw,32px);
+    --ui-light: radial-gradient(ellipse 68% 480px at 4% 0%, #496be420, transparent 92%),
+                radial-gradient(ellipse 60% 560px at 98% 8%, #2489801c, transparent 94%);
+  }
+  body { --ui-pane: var(--rf38-surface,var(--surface,var(--panel,#fff))); }
+  body[data-rf-ui] .main, body[data-rf-ui] .account-workspace, body[data-rf-ui] .shell, body[data-rf-ui] .sb-wrap, html body {
+    background-image: var(--ui-light);
+    background-repeat: no-repeat;
+  }
+  body :is(.agent-grid,.rf-kpis,.agent-metrics,.metric-grid,.card-grid) { gap: var(--ui-gap); }
+  body :is(.card,.agent-card,.metric-tile,.rf-kpi,.bot-card,.panel) {
+    border-radius: var(--ui-gap);
+    box-shadow: inset 0 1px 0 #ffffff29, 0 2px 4px #17233606, 0 8px 24px #1723360b;
+  }
+  body :is(.nav-label,.account-rail-label,.eyebrow,.sb-eyebrow,.metric-label,.overline,.entry-meta) {
+    font-size: var(--ui-meta) !important;
+    line-height: 1.45;
+  }
+  body :is(.page-heading p,.agent-hero p,.card p,.panel p,.intro) { font-size: var(--ui-copy); line-height: 1.5; }
+  body :is(.card h2,.agent-card h2,.panel h2,.metric-tile strong,.rf-kpi strong) { font-size: var(--ui-section) !important; line-height: 1.22; }
+  body :is(h1,.page-heading h1) {
+    font-size: var(--ui-title) !important;
+    line-height: 1.14;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  body :is(.primary,.primary-btn):not(:disabled) {
+    box-shadow: inset 0 1px 0 #ffffff36, 0 4px 12px #24898026;
+  }
+  body :is(.topbar,.account-topbar,.sidebar,.account-rail,.rail,.sb-topbar,.sb-header,.bar,.top) {
+    border-color: color-mix(in srgb, currentColor 12%, transparent);
+    box-shadow: inset 0 1px 0 #ffffff35, 0 8px 32px #1222360d;
+  }
+  /* Keep the original solid fills on browsers without backdrop filtering. */
+  @supports (background: color-mix(in srgb, white, black)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+      body :is(.topbar,.account-topbar,.sidebar,.account-rail,.rail,.sb-topbar,.sb-header,.bar,.top) {
+        background-color: color-mix(in srgb, var(--ui-pane) 90%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(115%);
+        backdrop-filter: blur(16px) saturate(115%);
+      }
+    }
+  }
+  @media (max-width: 700px) {
+    :root { --ui-pad: var(--ui-gap); }
+    body :is(input,select,textarea) { font-size: 16px; }
+  }
+  @media (forced-colors: active) {
+    body :is(.card,.agent-card,.metric-tile,.rf-kpi,.bot-card,.panel,.topbar,.account-topbar,.sidebar,.account-rail,.rail,.sb-topbar,.sb-header,.bar,.top) { box-shadow: none; outline: 1px solid CanvasText; }
+  }
+}
+@media screen {
+  body[data-rf-ui] :is(.agent-card,.bot-card,.metric-tile) { padding: var(--ui-gap); }
+  body[data-rf-ui] :is(.metric,.metric-tile,td) { font-variant-numeric: tabular-nums; }
+  body[data-rf-ui] :is(.nav-link,.rail-link,.account-rail-link) { gap: var(--ui-unit); }
+  body[data-rf-ui] .page-heading { margin-bottom: var(--ui-gap); }
+}
