@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3f4f2">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="/manifest.webmanifest?v=47">
+<link rel="manifest" href="/manifest.webmanifest?v=48">
 <link rel="apple-touch-icon" href="/static/rangeform-official-icon.png">
 <title>Rangeform · Strategy Builder</title>
 <meta name="description" content="Write an EMA strategy in plain English, review testable rules, and backtest on your actual historical data. No orders.">
@@ -18,10 +18,10 @@
 <script src="/static/strategy-builder.js?v=43" type="module"></script>
 <script src="/static/strategy-live.js?v=43" type="module"></script>
 <script src="/static/strategy-premium-v37.js?v=43" type="module"></script>
-<script src="/static/pwa-update-v47.js?v=47" defer></script>
+<script src="/static/pwa-update-v48.js?v=48" defer></script>
 <link rel="stylesheet" href="/static/rangeform-premium-v38.css?v=38">
 <script src="/static/rangeform-premium-v38.js?v=38" defer></script>
-<link rel="stylesheet" href="/interface.css?v=47"><script defer src="/static/chart-viewer.js?v=47"></script></head>
+<link rel="stylesheet" href="/interface.css?v=48"><script defer src="/static/chart-viewer.js?v=48"></script></head>
 <body data-rf-ui="v38">
 <header class="sb-header">
  <a class="sb-brand" href="/v9.html#overview"><img src="/static/rangeform-official-icon.png" alt="" width="33" height="33"><span>Rangeform<small>RESEARCH WORKSPACE</small></span></a>
@@ -153,7 +153,7 @@
    <section class="sb-card sb-live-controls">
      <div class="sb-live-config">
        <label>Market<select id="sbLivePair"><option value="XBTUSD">BTC / USD</option><option value="ETHUSD">ETH / USD</option></select></label>
-       <label>Timeframe<select id="sbLiveInterval"><option value="1min">1 minute</option><option value="5min" selected>5 minutes</option><option value="15min">15 minutes</option><option value="1day">Daily</option></select></label>
+       <label>Timeframe<select id="sbLiveInterval"><option value="1min">1 minute</option><option value="5min" aria-label="5 min · intraday" selected>5 minutes</option><option value="15min">15 minutes</option><option value="1day">Daily</option></select></label>
        <label>Fast EMA<input id="sbLiveFast" type="number" min="2" max="149" value="9"></label>
        <label>Slow EMA<input id="sbLiveSlow" type="number" min="3" max="150" value="21"></label>
        <button class="sb-primary" id="sbLiveRefresh" type="button">Refresh data ↻</button>

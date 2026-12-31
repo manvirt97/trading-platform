@@ -624,7 +624,7 @@ function redrawPriceChart(){
  if(state.analysis&&$('priceChart').rfSeries)drawChart(state.analysis);
 }
 window.addEventListener('resize',redrawPriceChart);
-new MutationObserver(redrawPriceChart).observe(document.documentElement,{attributes:true,attributeFilter:['data-rf-theme']});
+if(typeof MutationObserver==='function')new MutationObserver(redrawPriceChart).observe(document.documentElement,{attributes:true,attributeFilter:['data-rf-theme']});
 loadProvider();window.addEventListener('hashchange',routeFromHash);window.addEventListener('popstate',routeFromHash);
 // Account's shared symbol search links here with ?symbol=...#signals.
 // Preselect the ticker without an implicit paid provider request.

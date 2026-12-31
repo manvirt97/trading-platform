@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f3f4f2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rangeform"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="/manifest.webmanifest?v=47"><link rel="apple-touch-icon" href="/static/rangeform-official-icon.png?v=1">
+<meta name="theme-color" content="#f3f4f2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rangeform"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="/manifest.webmanifest?v=48"><link rel="apple-touch-icon" href="/static/rangeform-official-icon.png?v=1">
 <meta name="description" content="Rangeform: evidence-first market research, conditional trade plans and market news.">
 <title>Rangeform — Market intelligence</title>
 <link rel="icon" type="image/png" href="/static/rangeform-official-icon.png">
 <link rel="stylesheet" href="/static/v9.css?v=8"><link rel="stylesheet" href="/static/v11-mobile.css?v=1"><link rel="stylesheet" href="/static/v12-settings-news.css?v=1"><link rel="stylesheet" href="/static/v13-premium.css?v=1"><link rel="stylesheet" href="/static/v14-unified.css?v=1"><link rel="stylesheet" href="/static/v15-daydesk.css?v=2"><link rel="stylesheet" href="/static/trader-lab.css?v=1"><link rel="stylesheet" href="/static/workspace-palette-v21.css?v=21"><link rel="stylesheet" href="/static/ios-statusbar-v22.css?v=22">
 <script src="/static/theme-sync.js?v=22"></script>
-<script src="/static/v9.js?v=47" defer></script><script type="module" src="/static/research-studio.js?v=1"></script><script src="/static/v9-ai.js?v=5" type="module"></script><script src="/static/v9-paper.js?v=1" defer></script><script type="module" src="/static/day-desk.js?v=2.43"></script><script type="module" src="/static/trader-lab.js?v=1"></script>
-<script src="/static/pwa-update-v47.js?v=47" defer></script><link rel="stylesheet" href="/static/rangeform-design-v26.css?v=32"><link rel="stylesheet" href="/static/workspace-navigation-v30.css?v=30"><link rel="stylesheet" href="/static/workspace-hub-v31.css?v=31"><link rel="stylesheet" href="/static/rangeform-premium-v38.css?v=38">
+<script src="/static/v9.js?v=48" defer></script><script type="module" src="/static/research-studio.js?v=1"></script><script src="/static/v9-ai.js?v=5" type="module"></script><script src="/static/v9-paper.js?v=1" defer></script><script type="module" src="/static/day-desk.js?v=2.43"></script><script type="module" src="/static/trader-lab.js?v=1"></script>
+<script src="/static/pwa-update-v48.js?v=48" defer></script><link rel="stylesheet" href="/static/rangeform-design-v26.css?v=32"><link rel="stylesheet" href="/static/workspace-navigation-v30.css?v=30"><link rel="stylesheet" href="/static/workspace-hub-v31.css?v=31"><link rel="stylesheet" href="/static/rangeform-premium-v38.css?v=38">
 <script src="/static/rangeform-premium-v38.js?v=38" defer></script>
-<link rel="stylesheet" href="/interface.css?v=47"><script defer src="/static/chart-viewer.js?v=47"></script></head>
+<link rel="stylesheet" href="/interface.css?v=48"><script defer src="/static/chart-viewer.js?v=48"></script></head>
 <body data-rf-ui="v38" data-view="overview" data-theme="light">
 <div class="app">
  <aside class="sidebar" id="sidebar">
@@ -137,7 +137,7 @@
     </div>
     <div class="daydesk-toolbar">
       <label class="daydesk-symbol"><span>SYMBOL</span><input type="search" id="day-symbol" value="NVDA" aria-label="Ticker to study" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. NVDA"></label>
-      <label class="daydesk-interval"><span>COMPLETED BARS</span><select id="day-interval"><option value="1min">1 minute</option><option value="5min" selected>5 minutes</option><option value="15min">15 minutes</option></select></label>
+      <label class="daydesk-interval"><span>COMPLETED BARS</span><select id="day-interval"><option value="1min">1 minute</option><option value="5min" aria-label="5 min · intraday" selected>5 minutes</option><option value="15min">15 minutes</option></select></label>
       <button id="day-load" class="primary-btn" type="button">Check intraday setup ↗</button>
       <div id="day-feed" class="daydesk-feed" role="status">Feed not verified · no quote loaded</div>
     </div>
@@ -271,7 +271,7 @@
        <article class="card pattern-card"><div class="card-head"><div><div class="eyebrow">LIVE-ELIGIBLE SETUP CHECK</div><h2>Opening-range breakout</h2></div><span id="patternStatus" class="signal-tag">Waiting for bars</span></div>
        <div class="pattern-stats"><div><small>OPENING HIGH</small><strong id="openingHigh">—</strong></div><div><small>OPENING LOW</small><strong id="openingLow">—</strong></div><div><small>RELATIVE VOLUME</small><strong id="confirmedVolume">—</strong></div></div><p id="patternExplanation" class="subtle-note">Uses 9:30–10:00 a.m. New York opening range with completed 1-, 5- or 15-minute candles. Requires trend and volume confirmation.</p></article>
        <article class="card chart-card"><div class="chart-title"><h2>Price history</h2><div id="pricePeriod" hidden></div></div>
-       <div class="chart-controls"><label for="barInterval">Interval</label><select id="barInterval"><option value="5min" selected>5 min</option><option value="15min">15 min</option><option value="1min">1 min</option><option value="1day">Daily</option></select></div>
+       <div class="chart-controls"><label for="barInterval">Interval</label><select id="barInterval"><option value="5min" aria-label="5 min · intraday" selected>5 min</option><option value="15min">15 min</option><option value="1min">1 min</option><option value="1day">Daily</option></select></div>
        <div class="chart-wrap"><canvas id="priceChart" aria-label="Candlestick price chart. A text summary of the loaded prices is available above." role="img"></canvas><div id="chartPlaceholder" class="chart-placeholder"><span class="chart-art">▥</span><strong>No verified price history loaded</strong><p>Select Analyze to see prices for completed intervals.</p></div></div><div class="chart-footer" id="priceKey" hidden></div></article>
        <article class="card claude-desk-card" aria-labelledby="claudeDeskTitle">
  <div class="card-head"><div><div class="eyebrow">REAL CLAUDE SPECIALISTS · OPT-IN</div><h2 id="claudeDeskTitle">Claude research council</h2><p>10 separate Claude specialists + 1 Claude supervisor. Server-fetches market data, news and timeframe context; deterministic safety vetoes cannot be overridden.</p></div><span class="signal-tag" id="claudeDeskStatus">Not configured</span></div>

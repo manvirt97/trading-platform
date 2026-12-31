@@ -99,7 +99,7 @@ try {
      const response=await route.fetch();
      await route.fulfill({response,body:(await response.text()).replace('function drawChart(x){','window.testPriceChart=x=>{state.analysis=x;drawChart(x)};function drawChart(x){')});
     });
-    await page.goto(base+'/v9.html#signals',{waitUntil:'domcontentloaded'});
+    await page.goto(base+'/v9.html?chart-test=1#signals',{waitUntil:'domcontentloaded'});
     const expand=page.locator('.chart-card .rf-expand');
     await expand.waitFor({state:'visible'});
     assert.ok(await expand.isDisabled());

@@ -1,5 +1,5 @@
 {
-  "version": "47",
-  "build": "rangeform-v47-chart-clarity",
+  "version": "48",
+  "build": "rangeform-v48-chart-clarity",
   "description": "Clear price history, readable time labels and separate explanations for price levels and examples."
 }
