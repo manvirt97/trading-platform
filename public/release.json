@@ -1,5 +1,5 @@
 {
-  "version": "44",
-  "build": "rangeform-v44-chart-studio",
-  "description": "Full-screen chart refinements with range selection, labeled crosshairs, volume and precision price controls."
+  "version": "45",
+  "build": "rangeform-v45-chart-tools",
+  "description": "Edge-to-edge charts and an expanded workspace with trend lines, price levels and measurements."
 }
