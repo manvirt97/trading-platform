@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 
+const version=JSON.parse(readFileSync(new URL('../public/release.json',import.meta.url),'utf8')).version;
 const base=process.env.RANGEFORM_VISUAL_BASE||'http://127.0.0.1:8999';
 const routes=['/v9.html#overview','/algo.html','/bot.html','/agent-team.html',
   '/account.html','/forecast-ledger.html','/strategy-builder.html'];
@@ -42,6 +43,12 @@ try {
      visible:bar.getBoundingClientRect().width>0
     };
    });
+   assert.equal(await page.locator('#rfSuiteBar .rf-release').innerText(),'v'+version);
+   if(route.endsWith('#overview')){
+    const fill=await page.locator('.overview-intro').evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert.ok(fill.includes('gradient'), 'Overview design stylesheet missing');
+    await page.screenshot({path:'artifacts/mobile/overview-light-'+width+'.png'});
+   }
    assert.ok(state.visible,JSON.stringify(state));
    assert.equal(state.navCount,9,JSON.stringify(state));
    assert.ok(state.title.length>2,JSON.stringify(state));

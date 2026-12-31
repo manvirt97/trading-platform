@@ -1,5 +1,5 @@
 {
-  "version": "40",
-  "build": "rangeform-v40-interface",
-  "description": "Updated typography, spacing, ambient light and translucent navigation. Trading and execution safeguards unchanged."
+  "version": "41",
+  "build": "rangeform-v41-workspaces",
+  "description": "Visible workspace version, redesigned task cards and new phone navigation styling."
 }
