@@ -1,5 +1,5 @@
 /* Rangeform Strategy Builder: UI only. The server owns strategy rules and math. */
-import { drawEmaChart } from './strategy-live.js';
+import { drawEmaChart } from './strategy-live.js?v=43';
 const byId = id => document.getElementById(id);
 const form = {
   description: byId('sbDescription'), symbol: byId('sbSymbol'), source: byId('sbSource'),
@@ -147,6 +147,7 @@ function metric(name, value, extra = '') {
 }
 function drawCurve(data) {
   const svg = byId('sbCurve');
+  svg.rfSeries = {rows:data};
   svg.replaceChildren();
   if (!data || data.length < 2) {
     svg.setAttribute('aria-label', 'Insufficient equity observations to plot.');

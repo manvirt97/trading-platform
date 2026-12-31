@@ -14,10 +14,10 @@ try {
    viewport:{width,height:860},deviceScaleFactor:2,
    isMobile:width<600,hasTouch:width<600
   });
-  await context.addInitScript(()=>{
-   if(window.innerWidth<600)
+  await context.addInitScript(phone=>{
+   if(phone)
     Object.defineProperty(navigator,'standalone',{configurable:true,value:true});
-  });
+  },width<600);
   for(const route of routes){
    const page=await context.newPage();
    // Avoid external paid integrations and provider requests in a visual-only CI test.
@@ -58,6 +58,7 @@ try {
     assert.ok(navStyle[2].startsWith('rgb('),route+' navigation must be opaque');
    }
    if(width===390 && route.endsWith('#overview')){
+    assert.ok(await page.locator('html.rf-home-screen').count(),'Simulated standalone app was not set');
     const menu=page.locator('#mobileMenu');
     assert.ok((await menu.boundingBox()).y>=100,'Menu should clear the iOS status area');
     await menu.click();
@@ -91,6 +92,49 @@ try {
    if(width===390) {
     const shot=route.split('/').at(-1).replace('.html','').split('#')[0];
     await page.screenshot({path:'artifacts/mobile/unified-v38-'+shot+'.png',fullPage:true});
+   }
+   if(width===390 && route.endsWith('#overview')){
+    await page.goto(base+'/v9.html#signals',{waitUntil:'domcontentloaded'});
+    const expand=page.locator('.chart-card .rf-expand');
+    await expand.waitFor({state:'visible'});
+    assert.ok(await expand.isDisabled());
+    // Local test fixture, never served in the app.
+    await page.evaluate(()=>{
+     const chart=document.getElementById('priceChart');
+     chart.rfSeries={title:'Chart test',rows:Array.from({length:60},(_,i)=>({
+      time:new Date(Date.UTC(2020,0,1,0,i)).toISOString(),open:10+i,high:13+i,low:9+i,close:12+i,volume:i
+     }))};
+     chart.dispatchEvent(new Event('rf-series'));
+    });
+    await expand.click();
+    const dialog=page.locator('dialog.rf-viewer');
+    await dialog.waitFor();
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await dialog.getByRole('button',{name:'Zoom in'}).click();
+    assert.match(await dialog.locator('.rf-guide').innerText(),/11–50 of 60/);
+    const box=await dialog.locator('canvas').boundingBox();
+    assert.ok(box.height>200 && box.width>300);
+    await page.mouse.move(box.x+150,box.y+50);
+    await page.mouse.down();await page.mouse.move(box.x+200,box.y+50);await page.mouse.up();
+    assert.doesNotMatch(await dialog.locator('.rf-guide').innerText(),/11–50 of 60/);
+    await dialog.getByText('Line',{exact:true}).click();
+    await dialog.getByText('Reset',{exact:true}).click();
+    assert.match(await dialog.locator('.rf-guide').innerText(),/1–60 of 60/);
+    await dialog.locator('canvas').evaluate(canvas=>{
+     const x=canvas.getBoundingClientRect().left;
+     const fire=(type,pointerId,offset)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId,clientX:x+offset,pointerType:'touch'}));
+     const capture=canvas.setPointerCapture;
+     canvas.setPointerCapture=()=>{};
+     fire('pointerdown',1,95);fire('pointerdown',2,155);fire('pointermove',2,215);
+     fire('pointerup',1,95);fire('pointerup',2,215);
+     canvas.setPointerCapture=capture;
+    });
+    const range=(await dialog.locator('.rf-guide').innerText()).match(/(\d+)–(\d+)/);
+    assert.equal(+range[2]-range[1]+1,30);
+    await page.screenshot({path:'artifacts/mobile/chart-test.png'});
+    await dialog.getByText('Close',{exact:true}).click();
+    await dialog.waitFor({state:'detached'});
+    assert.equal(new URL(page.url()).hash,'#signals');
    }
    const relevant=errors.filter(s=>/rangeform-premium-v38|Cannot read properties of null/i.test(s));
    assert.deepEqual(relevant,[],'Common shell JavaScript broke '+route+': '+relevant.join('; '));

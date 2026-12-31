@@ -1,7 +1,7 @@
 /* Rangeform Premium NIFTY Audit v37: all metrics require verified market data.
  * No broker orders; original 11-role research and paper-bot modules remain untouched.
  */
-import {drawEmaChart} from './strategy-live.js';
+import {drawEmaChart} from './strategy-live.js?v=43';
 const $=id=>document.getElementById(id);
 const modes=['itm5_buy','atm_buy','atm_sell'];
 const currency=value=>Number.isFinite(value)?(value<0?'-₹':'+₹')+Math.abs(value).toLocaleString('en-IN',{maximumFractionDigits:0}):'—';

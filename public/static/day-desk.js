@@ -17,6 +17,7 @@ function status(state,message,checked='Not checked'){
  text('day-verdict-detail',message);text('day-checked',checked);
 }
 function emptyChart(message){
+ $('day-chart').rfSeries=null;
  const root=$('day-chart');root.replaceChildren();root.append(elt('div','daydesk-empty',message));
  root.setAttribute('aria-label',message);
 }
@@ -52,6 +53,7 @@ function renderChart(data){
  const raw=Array.isArray(data.candles)?data.candles:[];
  const valid=raw.filter(b=>Number.isFinite(Date.parse(b.time))&&[b.open,b.high,b.low,b.close].every(Number.isFinite));
  if(valid.length<10){emptyChart('Insufficient complete candles for the chart.');return}
+ root.rfSeries={rows:valid,title:data.symbol+" · "+data.interval};
  const bars=valid.slice(-65),W=900,H=360,left=48,right=68,top=20,bottom=45;
  const viewWidth=W-left-right,viewHeight=H-top-bottom;
  const levels=[data.range?.high,data.range?.low,data.vwap?.value].filter(v=>typeof v==='number'&&Number.isFinite(v));

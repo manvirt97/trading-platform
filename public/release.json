@@ -1,5 +1,5 @@
 {
-  "version": "42",
-  "build": "rangeform-v42-sharp-header",
-  "description": "Solid toolbar and menu with extra clearance under the iPhone status bar."
+  "version": "43",
+  "build": "rangeform-v43-chart-viewer",
+  "description": "Interactive full-screen charts and opaque Home Screen navigation."
 }

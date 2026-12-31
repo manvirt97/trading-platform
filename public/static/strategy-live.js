@@ -74,6 +74,7 @@ function addSvg(parent, tag, attrs = {}, content = null) {
   return element;
 }
 export function drawEmaChart(svg, chart) {
+  svg.rfSeries = null;
   svg.replaceChildren();
   if (!Array.isArray(chart) || chart.length < 2) {
     svg.setAttribute('aria-label', 'No verified completed price candles');
@@ -82,6 +83,7 @@ export function drawEmaChart(svg, chart) {
   const values = chart.flatMap(d => [d.high, d.low, d.fast, d.slow])
     .filter(Number.isFinite);
   if (!values.length) return;
+  svg.rfSeries = {rows:chart};
   const low = Math.min(...values), high = Math.max(...values), span = Math.max(0.00001, high - low);
   const left = 14, right = 780, top = 16, bottom = 246;
   const x = index => left + (right - left) * index / (chart.length - 1);

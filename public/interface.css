@@ -191,3 +191,41 @@
     overflow-y:auto;
   }
 }
+
+/* The dialog occupies the visual viewport even on iPhone without Fullscreen API. */
+html body[data-rf-ui] button.rf-expand {
+ display:block; margin:8px 12px 8px auto; width:auto; min-height:44px; padding:8px 16px;
+ background:var(--rf38-primary-soft); color:var(--rf38-primary); font:700 14px var(--rf38-font);
+ border:1px solid var(--rf38-border); border-radius:12px; cursor:pointer;
+}
+html body[data-rf-ui] button.rf-expand:disabled {opacity:.58;cursor:default}
+html body[data-rf-ui] dialog.rf-viewer[open] {
+ box-sizing:border-box;position:fixed;inset:0;margin:0;max-width:none;max-height:none;
+ width:100%;height:100vh;height:100dvh; border:0;border-radius:0;
+ display:grid;grid-template-rows:auto auto auto minmax(100px,1fr) auto auto;gap:8px;
+ padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:var(--rf38-surface);color:var(--rf38-ink);overscroll-behavior:contain;
+ font:14px/1.4 var(--rf38-font); font-variant-numeric:tabular-nums;
+}
+html.rf-home-screen body[data-rf-ui] dialog.rf-viewer[open] {padding-top:var(--rf-clear-top,max(12px,env(safe-area-inset-top)))}
+.rf-viewer::backdrop {background:#0b1220}
+.rf-viewer :is(.rf-vhead,.rf-quote,.rf-commands) {display:flex; align-items:center; justify-content:space-between; gap:8px;min-width:0;}
+.rf-viewer .rf-vhead strong {font-size:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rf-viewer .rf-quote {flex-wrap:wrap; color:var(--rf38-muted);font-size:12px}
+.rf-viewer .rf-quote strong {font-size:24px;color:var(--rf38-ink)}
+.rf-viewer .rf-details {font-size:12px;white-space:pre-wrap;min-height:36px;overflow-wrap:anywhere}
+.rf-viewer .rf-plot {position:relative;min-width:0;min-height:0;}
+.rf-viewer .rf-plot canvas {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.rf-viewer .rf-commands {justify-content:center;flex-wrap:wrap}
+html body[data-rf-ui] .rf-viewer button.rf-cmd {min-height:44px;min-width:44px;width:auto;padding:8px;border:1px solid var(--rf38-border);border-radius:12px;cursor:pointer;background:var(--rf38-soft);color:var(--rf38-ink);font:700 14px var(--rf38-font)}
+html body[data-rf-ui] .rf-viewer button.rf-cmd[aria-pressed=true] {background:var(--rf38-primary);color:var(--rf38-primary-ink)}
+.rf-viewer .rf-cmd:disabled {opacity:.45}
+.rf-viewer .rf-guide {text-align:center;color:var(--rf38-muted);font-size:12px}
+@media (max-height:520px) {
+ html body[data-rf-ui] dialog.rf-viewer[open] {grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(100px,1fr) auto;gap:4px;}
+ .rf-viewer :is(.rf-details,.rf-plot,.rf-commands) {grid-column:1/-1}
+ .rf-viewer .rf-details {min-height:0}
+ .rf-viewer .rf-guide {display:none}
+ .rf-viewer .rf-quote {justify-content:flex-end}
+ .rf-viewer .rf-quote strong {font-size:18px}
+}
