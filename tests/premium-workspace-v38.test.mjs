@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const pages=['v9','algo','bot','agent-team','account','forecast-ledger','strategy-builder'];
-test('seven live workspaces all use ONE premium CSS and navigation script, loaded last',()=>{
+test('seven live workspaces all load shared premium CSS followed by the interface refinements',()=>{
  for(const page of pages){
   const html=read('public/'+page+'.html');
   const head=html.split('</head>')[0];
   const styles=[...head.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(x=>x[1]);
-  assert.equal(styles.at(-1),'/static/rangeform-premium-v38.css?v=38',page);
+  assert.equal(styles.at(-2),'/static/rangeform-premium-v38.css?v=38',page);
+  assert.equal(styles.at(-1),'/interface.css?v=39',page);
   assert.match(head,/rangeform-premium-v38\.js\?v=38/,page);
   assert.match(html,/<body data-rf-ui="v38"/,page);
-  assert.match(head,/pwa-update-v38\.js\?v=38/,page);
+  assert.match(head,/pwa-update-v39\.js\?v=39/,page);
   assert.match(head,/manifest.webmanifest\?v=38/,page);
  }
 });
@@ -20,9 +21,9 @@ test('PWA update preserves existing install identity and homepage and adds no fo
  assert.equal(m.id,'/');assert.equal(m.scope,'/');
  assert.equal(m.start_url,'/v9.html#overview');
  const marker=JSON.parse(read('public/release.json'));
- assert.equal(marker.version,'38');
- assert.match(read('public/static/pwa-update-v38.js'),/const CURRENT=38,/);
- assert.doesNotMatch(read('public/static/pwa-update-v38.js'),/caches\.delete|localStorage\.clear|location\.reload\(\)/);
+ assert.equal(marker.version,'39');
+ assert.match(read('public/static/pwa-update-v39.js'),/const CURRENT=39,/);
+ assert.doesNotMatch(read('public/static/pwa-update-v39.js'),/caches\.delete|localStorage\.clear|location\.reload\(\)/);
 });
 test('shared layout retains original pages and connects all core tools without duplicate IDs',()=>{
  const js=read('public/static/rangeform-premium-v38.js');
