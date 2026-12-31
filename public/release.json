@@ -1,5 +1,5 @@
 {
-  "version": "39",
-  "build": "rangeform-v39-interface",
+  "version": "40",
+  "build": "rangeform-v40-interface",
   "description": "Updated typography, spacing, ambient light and translucent navigation. Trading and execution safeguards unchanged."
 }
