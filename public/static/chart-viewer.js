@@ -43,6 +43,7 @@ function viewer(target,trigger){
  area.append(canvas);
  const controls=el('div','rf-commands'),guide=el('div','rf-guide'),ranges=el('div','rf-ranges');
  let count=total,start=0,selected=total-1,style='Line',showEMA=ema,showVol=false;
+ let priceZoom=1,axisDrag=null,axisTap=null;
  let left=0,right=1,step=1,expanded=false,inspectActive=false,tool='',anchor=null,pointAt;
  const drawings=[],tools=el('div','rf-tools'),hint=el('output','rf-hint');
  const toggle=button('Expand chart',()=>{
@@ -113,7 +114,7 @@ function viewer(target,trigger){
  icon(candles,'M6 3V7M4 7H8V15H4ZM6 15V21M17 4V10M15 10H19V18H15ZM17 18V21');
  const overlay=button('EMA',()=>{showEMA=!showEMA;render()});
  const vol=button('Vol',()=>{showVol=!showVol;render()});
- const reset=button('Reset',()=>{start=0;count=total;selected=total-1;inspectActive=false;render()});
+ const reset=button('Reset',()=>{priceZoom=1;start=0;count=total;selected=total-1;inspectActive=false;render()});
  const modes=el('div','rf-modes');
  if(candle)modes.append(lineMode,candles);
  if(ema)modes.append(overlay);
@@ -175,6 +176,9 @@ function viewer(target,trigger){
   const latest=drawings.at(-1);
   hint.textContent=tool==='Level'?'Tap a price level':tool?(anchor?'Tap the second ':'Tap the first ')+(tool==='Measure'?'close':'point'):
    latest?.tool==='Measure'?signed(latest.b.price-latest.a.price,price)+(latest.a.price>0?' ('+signed(100*(latest.b.price-latest.a.price)/latest.a.price,n=>n.toFixed(2))+'%)':'')+' · '+Math.abs(latest.b.i-latest.a.i)+' intervals':'';
+  if(expanded&&!tool&&(axisDrag||!hint.textContent)){
+   hint.textContent=priceZoom===1?'Drag prices ↕ to zoom':priceZoom.toFixed(2)+'× price · Double-tap scale to fit';
+  }
   const slice=bars.slice(start,start+count);
   let lo=Infinity,hi=-Infinity,maxV=0;
   for(const b of slice){
@@ -184,6 +188,12 @@ function viewer(target,trigger){
    if(finite(b.volume))maxV=Math.max(maxV,+b.volume);
   }
   const pad=(hi-lo||Math.abs(hi)*.01||1)*.1;hi+=pad;lo-=pad;
+  // Keep time coordinates and the scale hit area fixed during vertical zoom.
+  const autoHi=hi;
+  if(expanded&&priceZoom!==1){
+   const mid=(hi+lo)/2,half=(hi-lo)/(2*priceZoom);
+   hi=mid+half;lo=mid-half;
+  }
   const top=expanded?30:16,bottom=h-34,base=bottom-(showVol?Math.min(h*.15,72):0);
   ctx.font='500 11px system-ui';ctx.textBaseline='middle';ctx.lineJoin='round';
   const gap=(hi-lo)/clamp(Math.floor((base-top)/60),2,8);
@@ -191,7 +201,7 @@ function viewer(target,trigger){
   const tick=([1,2,2.5,5,10].find(v=>v*exp>=gap)||10)*exp;
   const decimals=clamp(Math.max(0,Math.ceil(-Math.log10(tick)))+(tick===exp*2.5?1:0),0,10);
   const axis=p=>p.toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
-  const gutter=Math.min(w*.32,Math.max(48,Math.ceil(ctx.measureText(price(hi)).width)+13,ctx.measureText(axis(hi)).width+12));
+  const gutter=Math.min(w*.32,Math.max(48,Math.ceil(ctx.measureText(price(autoHi)).width)+13));
   right=expanded?w-gutter:w;
   const inset=style==='Line'?Math.min(6,w*.02):0;
   const ticks=[];
@@ -220,12 +230,16 @@ function viewer(target,trigger){
    if(active&&Math.abs(px-tx)<tw/2+25)continue;
    ctx.fillStyle=muted;ctx.textAlign='center';ctx.fillText(date(start+k,true),px,h-14,48);
   }
+  function clipPrice(){
+   ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,base-top);ctx.clip();
+  }
   slice.forEach((b,i)=>{
    const col=b.close>=(candle?+b.open:(slice[i-1]?.close??b.close))?green:red,px=x(i),bw=Math.min(24,Math.max(1,step*.67));
    ctx.fillStyle=col;
    if(style==='Candles'){
+    clipPrice();
     line(px,y(b.high),px,y(b.low),col);
-    ctx.fillRect(px-bw/2,Math.min(y(b.open),y(b.close)),bw,Math.max(1,Math.abs(y(b.close)-y(b.open))));
+    ctx.fillRect(px-bw/2,Math.min(y(b.open),y(b.close)),bw,Math.max(1,Math.abs(y(b.close)-y(b.open))));ctx.restore();
    }
    if(showVol&&maxV&&b.volume>0){
     ctx.globalAlpha=i===selected-start ? .95 : .40;ctx.fillRect(px-bw/2,bottom,bw,-(bottom-base-4)*b.volume/maxV);ctx.globalAlpha=1;
@@ -243,6 +257,7 @@ function viewer(target,trigger){
    });
    ctx.lineWidth=width;ctx.strokeStyle=col;ctx.stroke();
   }
+  clipPrice();
   if(style==='Line'){
    const trend=slice.at(-1).close>=first?green:red;
    const fill=ctx.createLinearGradient(0,top,0,base);
@@ -253,6 +268,7 @@ function viewer(target,trigger){
    path('close',trend,2);
   }
   if(showEMA){path('fast','#ca8725',1.7);path('slow','#9571e6',1.7)}
+  ctx.restore();
   if(!expanded){
    ctx.textAlign='left';
    for(const [label,py] of ticks){
@@ -281,10 +297,12 @@ function viewer(target,trigger){
    if(anchor)dot(anchor);
    ctx.restore();
   }
-  ctx.setLineDash([3,4]);if(active)line(cx,top,cx,bottom,muted);line(left,cy,right,cy,muted);ctx.setLineDash([]);
+  ctx.setLineDash([3,4]);if(active)line(cx,top,cx,bottom,muted);if(cy>=top&&cy<=base)line(left,cy,right,cy,muted);ctx.setLineDash([]);
   if(active){
+  if(cy>=top&&cy<=base){
   ctx.fillStyle=blue;ctx.globalAlpha=.19;ctx.beginPath();ctx.arc(cx,cy,9,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
   ctx.strokeStyle=color('surface');ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  }
   }else{
    ctx.fillStyle=row.close>=first?green:red;ctx.beginPath();ctx.arc(cx,cy,3.5,0,Math.PI*2);ctx.fill();
    return;
@@ -294,7 +312,7 @@ function viewer(target,trigger){
    ctx.fillStyle=color('surface');ctx.textAlign='center';ctx.font='600 11px system-ui';
    ctx.fillText(label,x+width/2,y,width-8);
   }
-  pill(price(row.close),expanded?right+1:cx>w/2?6:w-gutter-6,cy,gutter-2);
+  if(cy>=top&&cy<=base)pill(price(row.close),expanded?right+1:cx>w/2?6:w-gutter-6,cy,gutter-2);
   pill(tag,tx-tw/2,h-14,tw);
  }
  const pts=new Map();
@@ -303,7 +321,14 @@ function viewer(target,trigger){
  function inspect(px){inspectActive=true;selected=pointAt(px,0).i;render()}
  const local=e=>e.clientX-canvas.getBoundingClientRect().left;
  canvas.onpointerdown=e=>{
-  const p=local(e);canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,p);
+  if(axisDrag)return;
+  const p=local(e);canvas.setPointerCapture(e.pointerId);
+  if(expanded&&p>=right&&!pts.size){
+   axisDrag={id:e.pointerId,y:e.clientY,zoom:priceZoom,moved:false};
+   e.preventDefault();return;
+  }
+  axisTap=null;
+  pts.set(e.pointerId,p);
   clearTimeout(hold);
   if(tool&&pts.size===1)return;
   if(pts.size===1){
@@ -317,6 +342,16 @@ function viewer(target,trigger){
  };
  canvas.onpointermove=e=>{
   const p=local(e);
+  canvas.style.cursor=axisDrag||expanded&&p>=right?'ns-resize':'crosshair';
+  if(axisDrag){
+   if(e.pointerId!==axisDrag.id)return;
+   const dy=axisDrag.y-e.clientY;
+   if(!axisDrag.moved&&Math.abs(dy)<3)return;
+   axisDrag.moved=true;
+   priceZoom=clamp(axisDrag.zoom*2**(dy/clamp(area.clientHeight*.25,75,180)),.125,16);
+   render();return;
+  }
+  if(expanded&&p>=right&&!pts.size)return;
   if(tool&&!pts.has(e.pointerId))return;
   if(!pts.has(e.pointerId)){if(e.pointerType==='mouse'&&!pts.size)inspect(p);return}
   pts.set(e.pointerId,p);
@@ -330,20 +365,32 @@ function viewer(target,trigger){
   else if(drag.moved){start=clamp(drag.start-Math.round((p-drag.p)/step),0,total-count);selected=clamp(selected,start,last());render()}
  };
  function end(e){
+  if(axisDrag){
+   if(e.pointerId!==axisDrag.id)return;
+   const tap=e.type==='pointerup'&&!axisDrag.moved;
+   if(tap&&axisTap&&e.timeStamp-axisTap.time<350&&Math.abs(e.clientY-axisTap.y)<28){
+    priceZoom=1;axisTap=null;
+   }else axisTap=tap?{time:e.timeStamp,y:e.clientY}:null;
+   axisDrag=null;render();return;
+  }
   clearTimeout(hold);
   if(tool&&e.type==='pointerup'&&pts.size===1&&!pinch&&pts.has(e.pointerId)&&Math.abs(local(e)-pts.get(e.pointerId))<6)mark(e);
   if(e.type==='pointerup'&&drag&&!drag.moved)inspect(local(e));
   pts.delete(e.pointerId);drag=null;pinch=null;
  }
  canvas.onpointerup=canvas.onpointercancel=end;
- canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(count*(e.deltaY>0?1.25:.8),frac(local(e)))},{passive:false});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();
+  if(expanded&&local(e)>=right){
+   priceZoom=clamp(priceZoom*2**(-clamp(e.deltaY,-200,200)/400),.125,16);render();return;
+  }
+  zoom(count*(e.deltaY>0?1.25:.8),frac(local(e)))},{passive:false});
  canvas.onkeydown=e=>{
   if(['ArrowRight','ArrowLeft'].includes(e.key)){
    inspectActive=true;selected=clamp(selected+(e.key==='ArrowRight'?1:-1),0,total-1);
    start=clamp(start,selected-count+1,selected);render();
   }else if(e.key==='+'||e.key==='=')plus.click();
   else if(e.key==='-')minus.click();
-  else if(e.key==='Home'){start=0;count=total;selected=total-1;inspectActive=false;render()}
+  else if(e.key==='Home')reset.click();
   else return;
   e.preventDefault();
  };

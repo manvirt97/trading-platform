@@ -1,5 +1,5 @@
 {
-  "version": "45",
-  "build": "rangeform-v45-chart-tools",
-  "description": "Edge-to-edge charts and an expanded workspace with trend lines, price levels and measurements."
+  "version": "46",
+  "build": "rangeform-v46-price-scale",
+  "description": "Drag the right price scale up or down in expanded charts. Double-tap to fit prices."
 }
