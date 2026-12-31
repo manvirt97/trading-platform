@@ -202,30 +202,73 @@ html body[data-rf-ui] button.rf-expand:disabled {opacity:.58;cursor:default}
 html body[data-rf-ui] dialog.rf-viewer[open] {
  box-sizing:border-box;position:fixed;inset:0;margin:0;max-width:none;max-height:none;
  width:100%;height:100vh;height:100dvh; border:0;border-radius:0;
- display:grid;grid-template-rows:auto auto auto minmax(100px,1fr) auto auto;gap:8px;
+ display:grid;grid-template-rows:auto auto auto minmax(116px,1fr) auto auto auto;gap:8px;
  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
  background:var(--rf38-surface);color:var(--rf38-ink);overscroll-behavior:contain;
  font:14px/1.4 var(--rf38-font); font-variant-numeric:tabular-nums;
 }
 html.rf-home-screen body[data-rf-ui] dialog.rf-viewer[open] {padding-top:var(--rf-clear-top,max(12px,env(safe-area-inset-top)))}
 .rf-viewer::backdrop {background:#0b1220}
-.rf-viewer :is(.rf-vhead,.rf-quote,.rf-commands) {display:flex; align-items:center; justify-content:space-between; gap:8px;min-width:0;}
-.rf-viewer .rf-vhead strong {font-size:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rf-viewer .rf-quote {flex-wrap:wrap; color:var(--rf38-muted);font-size:12px}
-.rf-viewer .rf-quote strong {font-size:24px;color:var(--rf38-ink)}
-.rf-viewer .rf-details {font-size:12px;white-space:pre-wrap;min-height:36px;overflow-wrap:anywhere}
-.rf-viewer .rf-plot {position:relative;min-width:0;min-height:0;}
-.rf-viewer .rf-plot canvas {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
-.rf-viewer .rf-commands {justify-content:center;flex-wrap:wrap}
-html body[data-rf-ui] .rf-viewer button.rf-cmd {min-height:44px;min-width:44px;width:auto;padding:8px;border:1px solid var(--rf38-border);border-radius:12px;cursor:pointer;background:var(--rf38-soft);color:var(--rf38-ink);font:700 14px var(--rf38-font)}
-html body[data-rf-ui] .rf-viewer button.rf-cmd[aria-pressed=true] {background:var(--rf38-primary);color:var(--rf38-primary-ink)}
-.rf-viewer .rf-cmd:disabled {opacity:.45}
-.rf-viewer .rf-guide {text-align:center;color:var(--rf38-muted);font-size:12px}
-@media (max-height:520px) {
- html body[data-rf-ui] dialog.rf-viewer[open] {grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(100px,1fr) auto;gap:4px;}
- .rf-viewer :is(.rf-details,.rf-plot,.rf-commands) {grid-column:1/-1}
- .rf-viewer .rf-details {min-height:0}
- .rf-viewer .rf-guide {display:none}
- .rf-viewer .rf-quote {justify-content:flex-end}
- .rf-viewer .rf-quote strong {font-size:18px}
+
+.rf-viewer {--chart-up:#00795f;--chart-down:#be3853;--chart-muted:#53627b;--chart-button:#eaf0fa}
+html[data-rf-theme=dark] .rf-viewer {--chart-up:#44d6b2;--chart-down:#ff7c91;--chart-muted:#adbdd2;--chart-button:#253448}
+html body[data-rf-ui] dialog.rf-viewer[open] {
+ background:linear-gradient(180deg,color-mix(in srgb,var(--rf38-primary) 6%,var(--rf38-surface)),var(--rf38-surface) 38%);
+ gap:8px;
+}
+.rf-viewer :is(.rf-vhead,.rf-quote,.rf-commands,.rf-ranges,.rf-dock,.rf-modes,.rf-details){
+ display:flex;align-items:center;min-width:0;gap:8px
+}
+.rf-viewer .rf-vhead,.rf-viewer .rf-dock{justify-content:space-between}
+.rf-viewer .rf-vhead strong{font-size:17px;letter-spacing:-.03em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rf-viewer .rf-summary,.rf-viewer .rf-vhead,.rf-viewer .rf-details{padding-inline:6px;min-width:0}
+.rf-viewer .rf-quote{flex-wrap:wrap;gap:4px 12px}
+.rf-viewer .rf-quote strong{font:700 clamp(29px,7vw,40px)/1.1 var(--rf38-font);letter-spacing:-.045em;overflow-wrap:anywhere}
+.rf-viewer .rf-change{font-size:14px;letter-spacing:-.015em;font-weight:650;white-space:nowrap}
+.rf-viewer .rf-asof{display:block;font-size:12px;color:var(--chart-muted);margin-top:5px}
+.rf-viewer .rf-details{gap:3px 12px;flex-wrap:wrap;font-size:12px;min-height:36px;color:var(--chart-muted);align-content:center}
+.rf-viewer .rf-details:empty{min-height:0}
+.rf-viewer .rf-details span{white-space:nowrap}
+.rf-viewer .rf-details b{color:var(--rf38-ink);font-weight:600}
+.rf-viewer :is(.rf-fast,.rf-slow)::before{content:"";display:inline-block;width:8px;height:8px;border-radius:4px;margin-inline-end:4px;background:#ca8725}
+.rf-viewer .rf-slow::before{background:#9571e6}
+.rf-viewer .rf-plot{position:relative;min-width:0;min-height:0}
+.rf-viewer .rf-plot canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.rf-viewer .rf-ranges{justify-content:safe center;overflow-x:auto;gap:4px;border-block:1px solid var(--rf38-border);padding:4px 0}
+.rf-viewer .rf-commands,.rf-viewer .rf-modes{gap:2px}
+.rf-viewer .rf-dock{flex-wrap:wrap;gap:4px}
+html body[data-rf-ui] .rf-viewer button.rf-cmd {
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;width:auto;flex:none;
+ padding:0 8px;margin:0;border:0;border-radius:12px;box-shadow:none;cursor:pointer;
+ background:transparent;color:var(--chart-muted);font:650 13px var(--rf38-font);letter-spacing:0;touch-action:manipulation;
+}
+.rf-viewer button.rf-cmd svg{stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;width:18px;height:18px}
+html body[data-rf-ui] .rf-viewer .rf-vhead .rf-cmd{font-size:0;gap:0;border-radius:50%;background:var(--chart-button);color:var(--rf38-ink)}
+html body[data-rf-ui] .rf-viewer button.rf-cmd[aria-pressed=true]{background:var(--chart-button);color:var(--rf38-primary)}
+html body[data-rf-ui] .rf-viewer .rf-ranges button[aria-pressed=true]{background:var(--rf38-ink);color:var(--rf38-surface)}
+html body[data-rf-ui] .rf-viewer .rf-commands button[aria-label]{font-size:22px;font-weight:500}
+.rf-viewer .rf-cmd:disabled{opacity:.35;cursor:default}
+.rf-viewer .rf-guide{text-align:center;color:var(--chart-muted);font-size:12px}
+@media(max-width:540px){
+ html body[data-rf-ui] .rf-viewer .rf-modes button:has(svg){font-size:0;gap:0}
+ html body[data-rf-ui] .rf-viewer .rf-modes button:has(svg) svg{width:21px;height:21px}
+ .rf-viewer .rf-dock:has(.rf-modes button:nth-child(4)){justify-content:space-between}
+}
+@media(max-width:365px){
+ .rf-viewer .rf-dock{justify-content:center!important}
+ .rf-viewer .rf-details{font-size:11px;gap:3px 8px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ html body[data-rf-ui] dialog.rf-viewer[open] {grid-template-columns:minmax(0,1fr) 185px;grid-template-rows:auto auto 1fr auto;gap:4px 12px}
+ .rf-viewer .rf-plot{grid-column:1;grid-row:1/4}
+ .rf-viewer .rf-vhead,.rf-viewer .rf-summary,.rf-viewer .rf-details{grid-column:2}
+ .rf-viewer .rf-vhead{grid-row:1}
+ .rf-viewer .rf-summary{grid-row:2}
+ .rf-viewer .rf-details{grid-row:3;align-content:start;gap:2px 8px;font-size:11px}
+ .rf-viewer .rf-ranges{grid-column:2;grid-row:4;border:0}
+ .rf-viewer .rf-dock{grid-row:4;grid-column:1}
+ .rf-viewer .rf-guide{display:none}
+ .rf-viewer .rf-quote strong{font-size:24px}
+ .rf-viewer .rf-asof{font-size:11px}
+ html body[data-rf-ui] .rf-viewer .rf-modes button:has(svg){font-size:0;gap:0}
 }

@@ -5,7 +5,6 @@ const names={priceChart:'Trade Signals', 'day-chart':'Day Desk',rfSpotChart:'NIF
  sbCurve:'Simulated equity',sbPriceChart:'Backtest price',sbLiveChart:'Completed candles'};
 const clamp=(a,l,h)=>Math.min(h,Math.max(a,l));
 const finite=v=>v!==null&&v!==''&&Number.isFinite(Number(v));
-const num=v=>finite(v)?Number(v).toLocaleString('en-US',{maximumFractionDigits:Math.abs(v)<1?8:4}):'—';
 function el(tag,cls,txt){
  const node=document.createElement(tag);
  node.className=cls;
@@ -27,26 +26,49 @@ function viewer(target,trigger){
  const root=el('dialog','rf-viewer');
  root.setAttribute('aria-label','Full screen chart');
  const head=el('div','rf-vhead'),title=el('strong','',source.title||names[target.id]);
- head.append(title,button('Close',()=>root.close()));
- const quote=el('div','rf-quote'),value=el('strong',''),time=el('span',''),detail=el('div','rf-details');
- quote.append(value,time);
+ const close=button('Close',()=>root.close());
+ const icon=(node,path)=>{
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  const shape=document.createElementNS(svg.namespaceURI,'path');shape.setAttribute('d',path);
+  svg.append(shape);node.prepend(svg);
+ };
+ icon(close,'M6 6L18 18M6 18L18 6');
+ head.append(title,close);
+ const quote=el('div','rf-quote'),value=el('strong',''),time=el('span','rf-asof'),detail=el('div','rf-details');
+ const change=el('span','rf-change'),summary=el('div','rf-summary');
+ quote.append(value,change);summary.append(quote,time);
  const area=el('div','rf-plot'),canvas=el('canvas','');
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Chart. Arrow keys inspect points, plus and minus zoom, Home resets.');
  area.append(canvas);
- const controls=el('div','rf-commands'),guide=el('div','rf-guide');
- let count=total,start=0,selected=total-1,style=candle&&total<=170?'Candles':'Line',showEMA=ema;
- let left=10,right=1,step=1;
+ const controls=el('div','rf-commands'),guide=el('div','rf-guide'),ranges=el('div','rf-ranges');
+ let count=total,start=0,selected=total-1,style=candle&&total<=170?'Candles':'Line',showEMA=ema,showVol=volume;
+ let left=8,right=1,step=1;
  const last=()=>start+count-1;
- const date=(idx,short=false)=>{
-  const b=bars[idx],t=b.time??b.timestamp??b.date??b.exit_time;
-  if(t===undefined||t===null||t==='')return '#'+(idx+1);
-  const date=new Date(typeof t==='number'&&t<1e11?t*1000:t);
-  if(!Number.isFinite(+date))return String(t).slice(0,28);
-  const text=date.toISOString();
-  return short?(stamp(start)===stamp(last())?text.slice(11,16):text.slice(0,10)):
-    text.slice(0,10)+' · '+text.slice(11,16)+' UTC';
- };
- function stamp(i){return String(bars[i].time??bars[i].timestamp??bars[i].date??i).slice(0,10)}
+ const stamps=bars.map(b=>{
+  const t=b.time??b.timestamp??b.date??b.exit_time;
+  if(t===undefined||t===null||t==='')return null;
+  const d=new Date(typeof t==='number'&&t<1e11?t*1000:t);
+  return Number.isFinite(+d)?d:null;
+ });
+ const day=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+ const clock=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'UTC',hourCycle:'h23'});
+ function date(i,short=false){
+  const d=stamps[i];
+  if(!d)return '#'+(i+1);
+  if(short)return stamps[start]?.toISOString().slice(0,10)===stamps[last()]?.toISOString().slice(0,10)?clock.format(d):day.format(d);
+  return day.format(d)+', '+d.getUTCFullYear()+'  ·  '+clock.format(d)+' UTC';
+ }
+ const signed=(v,fmt)=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
+ const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
+ let precision=2;
+ for(const b of bars){
+  const v=Math.abs(b.close);
+  if(v>0)precision=Math.max(precision,Math.min(10,Math.max(2,3-Math.floor(Math.log10(v)))));
+  if(v>=1&&Math.abs(v*100-Math.round(v*100))>1e-6)precision=Math.max(precision,4);
+ }
+ const formatter=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:precision});
+ const price=v=>finite(v)?formatter.format(Number(v)):'—';
  function zoom(next,anchor=.5,position=anchor){
   const index=start+anchor*count;
   count=clamp(Math.round(next),Math.min(5,total),total);
@@ -55,13 +77,36 @@ function viewer(target,trigger){
  }
  const minus=button('−',()=>zoom(count*1.5)),plus=button('+',()=>zoom(count/1.5));
  minus.setAttribute('aria-label','Zoom out');plus.setAttribute('aria-label','Zoom in');
- const mode=button('',()=>{style=style==='Line'?'Candles':'Line';render()});
+ const lineMode=button('Line',()=>{style='Line';render()});
+ const candles=button('Candles',()=>{style='Candles';render()});
+ lineMode.title="Line";candles.title="Candles";
+ lineMode.setAttribute('aria-label','Line');candles.setAttribute('aria-label','Candles');close.setAttribute('aria-label','Close');
+ icon(lineMode,'M2 18L8 11L12 15L22 5');
+ icon(candles,'M6 3V7M4 7H8V15H4ZM6 15V21M17 4V10M15 10H19V18H15ZM17 18V21');
  const overlay=button('EMA',()=>{showEMA=!showEMA;render()});
- controls.append(minus,plus);
- if(candle)controls.append(mode);
- if(ema)controls.append(overlay);
- controls.append(button('Reset',()=>{start=0;count=total;selected=total-1;render()}));
- root.append(head,quote,detail,area,controls,guide);
+ const vol=button('Vol',()=>{showVol=!showVol;render()});
+ const reset=button('Reset',()=>{start=0;count=total;selected=total-1;render()});
+ const modes=el('div','rf-modes');
+ if(candle)modes.append(lineMode,candles);
+ if(ema)modes.append(overlay);
+ if(volume)modes.append(vol);
+ controls.append(minus,plus,reset);
+ const presets=[];
+ const pick=(label,n)=>{
+  const b=button(label,()=>{count=n;start=total-n;selected=total-1;render()});
+  b.title='Most recent '+n+' observations';presets.push([b,n]);ranges.append(b);
+ };
+ const duration=stamps.every((d,i)=>d&&(!i||d>stamps[i-1]))?stamps.at(-1)-stamps[0]:0;
+ const spans=[['15m',15],['1h',60],['4h',240],['1D',1440],['1W',10080],['1M',43200],['3M',129600],['1Y',525600]];
+ for(const [text,min] of spans){
+  if(duration<=min*60000)continue;
+  const n=total-stamps.findIndex(d=>+d>=+stamps.at(-1)-min*60000);
+  if(n>=5&&n<total&&!presets.some(pair=>pair[1]===n))pick(text,n);
+ }
+ if(!presets.length)for(const n of [10,25,50,100])if(n<total)pick(n+' pts',n);
+ pick('All',total);
+ const dock=el('div','rf-dock');dock.append(modes,controls);
+ root.append(head,summary,detail,area,ranges,dock,guide);
  document.body.append(root);
  const oldOverflow=document.documentElement.style.overflow;
  document.documentElement.style.overflow='hidden';
@@ -76,17 +121,27 @@ function viewer(target,trigger){
   }
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h);
   const css=getComputedStyle(root),color=k=>css.getPropertyValue('--rf38-'+k).trim();
-  const ink=color('ink'),muted=color('muted'),blue=color('primary'),up=color('positive'),down=color('negative');
+  const ink=color('ink'),muted=color('muted'),blue=color('primary');
   const row=bars[selected];
-  value.textContent=num(row.close);
-  time.textContent=date(selected);
-  detail.textContent=(candle?'O '+num(row.open)+'   H '+num(row.high)+'   L '+num(row.low)+'   C '+num(row.close):equity?'Simulated balance':'Close '+num(row.close))+
-   (volume?'   Vol '+num(row.volume):'')+(showEMA?'   Fast '+num(row.fast)+'   Slow '+num(row.slow):'')+
-   (row.entry_marker?'   Entry':'')+(row.exit_marker?'   Exit':'');
+  const first=bars[start].close,diff=row.close-first;
+  const green=css.getPropertyValue('--chart-up').trim(),red=css.getPropertyValue('--chart-down').trim();
+  value.textContent=price(row.close);
+  change.textContent=signed(diff,price)+(first>0?'  ('+signed(100*diff/first,v=>v.toFixed(2))+'%)':'');
+  change.style.color=diff===0?muted:diff>0?green:red;
+  time.textContent=date(selected)+'  ·  vs. first visible '+(equity?'balance':'close');
+  detail.replaceChildren();
+  function metric(label,v,cls=''){
+   const item=el('span',cls,label+' ');item.append(el('b','',v));detail.append(item);
+  }
+  if(candle)for(const key of ['open','high','low','close'])metric(key[0].toUpperCase(),price(row[key]));
+  if(volume&&showVol)metric('Vol',finite(row.volume)?compact.format(row.volume):'—');
+  if(showEMA){metric('Fast',price(row.fast),'rf-fast');metric('Slow',price(row.slow),'rf-slow')}
+  if(row.entry_marker||row.exit_marker)metric('Trade',row.entry_marker?'Entry':'Exit');
   minus.disabled=count===total;plus.disabled=count<=5;
-  mode.textContent=style==='Line'?'Candles':'Line';overlay.setAttribute('aria-pressed',String(showEMA));
-  guide.textContent=(start+1)+'–'+(last()+1)+' of '+total+'  ·  Pinch to zoom · Drag to pan · Hold to inspect';
-  canvas.setAttribute('aria-valuetext',time.textContent+' '+detail.textContent);
+  for(const [btn,on] of [[overlay,showEMA],[vol,showVol],[lineMode,style==='Line'],[candles,style==='Candles']])btn.setAttribute('aria-pressed',String(on));
+  for(const [btn,n] of presets)btn.setAttribute('aria-pressed',String(count===n&&last()===total-1));
+  guide.textContent=(start+1)+'–'+(last()+1)+' of '+total+'  ·  Pinch to zoom · Hold to inspect';
+  canvas.setAttribute('aria-label',time.textContent+' · '+value.textContent+' · '+detail.textContent+' · Arrow keys inspect, plus and minus zoom.');
   const slice=bars.slice(start,start+count);
   let lo=Infinity,hi=-Infinity,maxV=0;
   for(const b of slice){
@@ -96,36 +151,43 @@ function viewer(target,trigger){
    if(finite(b.volume))maxV=Math.max(maxV,+b.volume);
   }
   const pad=(hi-lo||Math.abs(hi)*.01||1)*.1;hi+=pad;lo-=pad;
-  const top=12,bottom=h-26,base=bottom-(volume?Math.min(h*.14,64):0);
-  ctx.font='11px system-ui';ctx.textBaseline='middle';
-  right=w-Math.min(w*.32,Math.max(64,ctx.measureText(num(hi)).width+14));
+  const top=16,bottom=h-34,base=bottom-(showVol?Math.min(h*.15,72):0);
+  ctx.font='500 11px system-ui';ctx.textBaseline='middle';ctx.lineJoin='round';
+  const gap=(hi-lo)/clamp(Math.floor((base-top)/60),2,8);
+  const exp=10**Math.floor(Math.log10(gap));
+  const tick=([1,2,2.5,5,10].find(v=>v*exp>=gap)||10)*exp;
+  const decimals=clamp(Math.max(0,Math.ceil(-Math.log10(tick)))+(tick===exp*2.5?1:0),0,10);
+  const axis=p=>p.toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+  right=w-Math.min(w*.32,Math.max(60,Math.ceil(ctx.measureText(price(hi)).width)+18,ctx.measureText(axis(hi)).width+16));
   step=(right-left)/count;
   const x=i=>left+(i+.5)*step,y=p=>top+(hi-p)/(hi-lo)*(base-top);
+  const cx=x(selected-start),cy=y(row.close);
   function line(a,b,c,d,col,width=1){
    ctx.strokeStyle=col;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
   }
-  ctx.textAlign='left';
-  const ticks=clamp(Math.floor((base-top)/50),2,7);
-  for(let i=0;i<=ticks;i++){
-   const p=hi-(hi-lo)*i/ticks;
-   line(left,y(p),right,y(p),color('border'));ctx.fillStyle=muted;
-   ctx.fillText(num(p),right+6,y(p),w-right-9);
+  ctx.textAlign='right';
+  for(let i=0;i<14;i++){
+   const p=(Math.ceil(lo/tick)+i)*tick;if(p>hi)break;
+   ctx.globalAlpha=.6;line(left,y(p),right,y(p),color('border'));ctx.globalAlpha=1;ctx.fillStyle=muted;
+   if(Math.abs(y(p)-cy)>19)ctx.fillText(axis(p),w-6,y(p),w-right-10);
   }
-  const labels=clamp(Math.floor((right-left)/86),2,6);
+  const labels=clamp(Math.floor((right-left)/78),2,7);
+  const tag=date(selected,true),tw=Math.min(right-left,Math.ceil(ctx.measureText(tag).width)+20);
+  const tx=clamp(cx,left+tw/2,right-tw/2);
   for(let i=0;i<labels;i++){
-   const k=Math.round((count-1)*i/(labels-1));
-   ctx.textAlign=i===0?'left':i===labels-1?'right':'center';
-   ctx.fillText(date(start+k,true),x(k),h-10,(right-left)/labels);
+   const k=Math.round((count-1)*i/(labels-1)),px=clamp(x(k),left+23,right-23);
+   if(Math.abs(px-tx)<tw/2+25)continue;
+   ctx.fillStyle=muted;ctx.textAlign='center';ctx.fillText(date(start+k,true),px,h-14,48);
   }
   slice.forEach((b,i)=>{
-   const col=+b.close>=+b.open?up:down,px=x(i),bw=Math.min(24,Math.max(1,step*.67));
+   const col=b.close>=(candle?+b.open:(slice[i-1]?.close??b.close))?green:red,px=x(i),bw=Math.min(24,Math.max(1,step*.67));
    ctx.fillStyle=col;
    if(style==='Candles'){
     line(px,y(b.high),px,y(b.low),col);
     ctx.fillRect(px-bw/2,Math.min(y(b.open),y(b.close)),bw,Math.max(1,Math.abs(y(b.close)-y(b.open))));
    }
-   if(volume&&maxV&&b.volume>0){
-    ctx.globalAlpha=.35;ctx.fillRect(px-bw/2,bottom,bw,-(bottom-base-4)*b.volume/maxV);ctx.globalAlpha=1;
+   if(showVol&&maxV&&b.volume>0){
+    ctx.globalAlpha=i===selected-start ? .95 : .40;ctx.fillRect(px-bw/2,bottom,bw,-(bottom-base-4)*b.volume/maxV);ctx.globalAlpha=1;
    }
    if(b.entry_marker||b.exit_marker){
     ctx.fillStyle=ink;ctx.textAlign='center';ctx.fillText(b.entry_marker?'E':'X',px,9);
@@ -140,11 +202,26 @@ function viewer(target,trigger){
    });
    ctx.lineWidth=width;ctx.strokeStyle=col;ctx.stroke();
   }
-  if(style==='Line')path('close',blue,2.25);
+  if(style==='Line'){
+   const trend=slice.at(-1).close>=first?green:red;
+   const fill=ctx.createLinearGradient(0,top,0,base);
+   fill.addColorStop(0,trend+'47');fill.addColorStop(1,trend+'00');
+   ctx.beginPath();ctx.moveTo(x(0),base);
+   slice.forEach((b,i)=>ctx.lineTo(x(i),y(b.close)));
+   ctx.lineTo(x(count-1),base);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+   path('close',trend,2.5);
+  }
   if(showEMA){path('fast','#ca8725',1.7);path('slow','#9571e6',1.7)}
-  const cx=x(selected-start),cy=y(row.close);
-  ctx.setLineDash([4,4]);line(cx,top,cx,bottom,muted);line(left,cy,right,cy,muted);ctx.setLineDash([]);
-  ctx.fillStyle=blue;ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+  ctx.setLineDash([3,4]);line(cx,top,cx,bottom,muted);line(left,cy,right,cy,muted);ctx.setLineDash([]);
+  ctx.fillStyle=blue;ctx.globalAlpha=.19;ctx.beginPath();ctx.arc(cx,cy,9,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=color('surface');ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  function pill(label,x,y,width){
+   ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(x,y-11,width,22,6);ctx.fill();
+   ctx.fillStyle=color('surface');ctx.textAlign='center';ctx.font='600 11px system-ui';
+   ctx.fillText(label,x+width/2,y,width-8);
+  }
+  pill(price(row.close),right+2,cy,w-right-3);
+  pill(tag,tx-tw/2,h-14,tw);
  }
  const pts=new Map();
  let hold,drag=null,pinch=null;

@@ -1,5 +1,5 @@
 {
-  "version": "43",
-  "build": "rangeform-v43-chart-viewer",
-  "description": "Interactive full-screen charts and opaque Home Screen navigation."
+  "version": "44",
+  "build": "rangeform-v44-chart-studio",
+  "description": "Full-screen chart refinements with range selection, labeled crosshairs, volume and precision price controls."
 }

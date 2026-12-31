@@ -93,7 +93,7 @@ try {
     const shot=route.split('/').at(-1).replace('.html','').split('#')[0];
     await page.screenshot({path:'artifacts/mobile/unified-v38-'+shot+'.png',fullPage:true});
    }
-   if(width===390 && route.endsWith('#overview')){
+   if(width<=390 && route.endsWith('#overview')){
     await page.goto(base+'/v9.html#signals',{waitUntil:'domcontentloaded'});
     const expand=page.locator('.chart-card .rf-expand');
     await expand.waitFor({state:'visible'});
@@ -101,23 +101,25 @@ try {
     // Local test fixture, never served in the app.
     await page.evaluate(()=>{
      const chart=document.getElementById('priceChart');
-     chart.rfSeries={title:'Chart test',rows:Array.from({length:60},(_,i)=>({
-      time:new Date(Date.UTC(2020,0,1,0,i)).toISOString(),open:10+i,high:13+i,low:9+i,close:12+i,volume:i
-     }))};
+     chart.rfSeries={title:'TEST · 5 min',rows:Array.from({length:60},(_,i)=>{const val=t=>+(137+t*.041+Math.sin(t*.3)*.66+Math.cos(t*.72)*.36+Math.sin(t*2.8)*.24).toFixed(2);const open=val(i), close=val(i+1);return {time:new Date(Date.UTC(2020,0,1,14,i*5)).toISOString(),open,close,high:Math.max(open,close)+.21,low:Math.min(open,close)-.18,volume:Math.round(12000+7500*Math.sin(i/3)+5900*Math.cos(i*2)**2)}})};
      chart.dispatchEvent(new Event('rf-series'));
     });
     await expand.click();
     const dialog=page.locator('dialog.rf-viewer');
     await dialog.waitFor();
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.screenshot({path:'artifacts/mobile/candles-'+width+'.png'});
+    await dialog.getByRole('button',{name:'1h',exact:true}).click();
+    assert.match(await dialog.locator('.rf-guide').innerText(),/48–60 of 60/);
+    await dialog.getByText('Reset',{exact:true}).click();
     await dialog.getByRole('button',{name:'Zoom in'}).click();
     assert.match(await dialog.locator('.rf-guide').innerText(),/11–50 of 60/);
     const box=await dialog.locator('canvas').boundingBox();
-    assert.ok(box.height>200 && box.width>300);
+    assert.ok(box.height>200 && box.width>width-32);
     await page.mouse.move(box.x+150,box.y+50);
     await page.mouse.down();await page.mouse.move(box.x+200,box.y+50);await page.mouse.up();
     assert.doesNotMatch(await dialog.locator('.rf-guide').innerText(),/11–50 of 60/);
-    await dialog.getByText('Line',{exact:true}).click();
+    await dialog.getByRole('button',{name:'Line',exact:true}).click();
     await dialog.getByText('Reset',{exact:true}).click();
     assert.match(await dialog.locator('.rf-guide').innerText(),/1–60 of 60/);
     await dialog.locator('canvas').evaluate(canvas=>{
@@ -132,7 +134,13 @@ try {
     const range=(await dialog.locator('.rf-guide').innerText()).match(/(\d+)–(\d+)/);
     assert.equal(+range[2]-range[1]+1,30);
     await page.screenshot({path:'artifacts/mobile/chart-test.png'});
-    await dialog.getByText('Close',{exact:true}).click();
+    await page.evaluate(()=>window.RangeformTheme.apply('light'));
+    await dialog.getByRole('button',{name:'Vol',exact:true}).click();
+    await page.screenshot({path:'artifacts/mobile/line-'+width+'.png'});
+    await page.setViewportSize({width:844,height:390});
+    await page.screenshot({path:'artifacts/mobile/wide-'+width+'.png'});
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await dialog.getByRole('button',{name:'Close',exact:true}).click();
     await dialog.waitFor({state:'detached'});
     assert.equal(new URL(page.url()).hash,'#signals');
    }
