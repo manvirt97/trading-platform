@@ -1,5 +1,5 @@
 {
-  "version": "41",
-  "build": "rangeform-v41-workspaces",
-  "description": "Visible workspace version, redesigned task cards and new phone navigation styling."
+  "version": "42",
+  "build": "rangeform-v42-sharp-header",
+  "description": "Solid toolbar and menu with extra clearance under the iPhone status bar."
 }

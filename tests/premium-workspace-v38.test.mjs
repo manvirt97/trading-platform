@@ -9,11 +9,11 @@ test('seven live workspaces all load shared premium CSS followed by the interfac
   const head=html.split('</head>')[0];
   const styles=[...head.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(x=>x[1]);
   assert.equal(styles.at(-2),'/static/rangeform-premium-v38.css?v=38',page);
-  assert.equal(styles.at(-1),'/interface.css?v=41',page);
+  assert.equal(styles.at(-1),'/interface.css?v=42',page);
   assert.match(head,/rangeform-premium-v38\.js\?v=38/,page);
   assert.match(html,/<body data-rf-ui="v38"/,page);
-  assert.match(head,/pwa-update-v41\.js\?v=41/,page);
-  assert.match(head,/manifest.webmanifest\?v=41/,page);
+  assert.match(head,/pwa-update-v42\.js\?v=42/,page);
+  assert.match(head,/manifest.webmanifest\?v=42/,page);
  }
 });
 test('PWA update preserves existing install identity and homepage and adds no forced cache clear',()=>{
@@ -21,9 +21,9 @@ test('PWA update preserves existing install identity and homepage and adds no fo
  assert.equal(m.id,'/');assert.equal(m.scope,'/');
  assert.equal(m.start_url,'/v9.html#overview');
  const marker=JSON.parse(read('public/release.json'));
- assert.equal(marker.version,'41');
- assert.match(read('public/static/pwa-update-v41.js'),/const CURRENT=41,/);
- assert.doesNotMatch(read('public/static/pwa-update-v41.js'),/caches\.delete|localStorage\.clear|location\.reload\(\)/);
+ assert.equal(marker.version,'42');
+ assert.match(read('public/static/pwa-update-v42.js'),/const CURRENT=42,/);
+ assert.doesNotMatch(read('public/static/pwa-update-v42.js'),/caches\.delete|localStorage\.clear|location\.reload\(\)/);
 });
 test('shared layout retains original pages and connects all core tools without duplicate IDs',()=>{
  const js=read('public/static/rangeform-premium-v38.js');

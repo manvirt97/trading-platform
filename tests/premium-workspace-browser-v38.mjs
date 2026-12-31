@@ -49,6 +49,26 @@ try {
     assert.ok(fill.includes('gradient'), 'Overview design stylesheet missing');
     await page.screenshot({path:'artifacts/mobile/overview-light-'+width+'.png'});
    }
+   for(const node of await page.locator('header.topbar,header.account-topbar,header.sb-header,header.top,#rfSuiteBar,.sidebar,.rail,.account-rail').all()){
+    const navStyle=await node.evaluate(el=>{
+     const css=getComputedStyle(el);
+     return [css.backdropFilter,css.filter,css.backgroundColor];
+    });
+    assert.deepEqual(navStyle.slice(0,2),['none','none'],route);
+    assert.ok(navStyle[2].startsWith('rgb('),route+' navigation must be opaque');
+   }
+   if(width===390 && route.endsWith('#overview')){
+    const menu=page.locator('#mobileMenu');
+    assert.ok((await menu.boundingBox()).y>=100,'Menu should clear the iOS status area');
+    await menu.click();
+    await page.locator('#sidebar.open').waitFor();
+    await page.waitForFunction(()=>Math.abs(document.querySelector('#sidebar').getBoundingClientRect().left)<1);
+    const brand=await page.locator('#sidebar .brand img').boundingBox();
+    assert.ok(brand.y>=100,'Logo should clear the iOS status area');
+    await page.screenshot({path:'artifacts/mobile/iphone-drawer.png'});
+    await page.mouse.click(350,320);
+    await page.locator('#sidebar.open').waitFor({state:'detached'});
+   }
    assert.ok(state.visible,JSON.stringify(state));
    assert.equal(state.navCount,9,JSON.stringify(state));
    assert.ok(state.title.length>2,JSON.stringify(state));

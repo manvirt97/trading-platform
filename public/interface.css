@@ -41,16 +41,6 @@
     border-color: color-mix(in srgb, currentColor 12%, transparent);
     box-shadow: inset 0 1px 0 #ffffff35, 0 8px 32px #1222360d;
   }
-  /* Keep the original solid fills on browsers without backdrop filtering. */
-  @supports (background: color-mix(in srgb, white, black)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
-      body :is(.topbar,.account-topbar,.sidebar,.account-rail,.rail,.sb-topbar,.sb-header,.bar,.top) {
-        background-color: color-mix(in srgb, var(--ui-pane) 90%, transparent);
-        -webkit-backdrop-filter: blur(16px) saturate(115%);
-        backdrop-filter: blur(16px) saturate(115%);
-      }
-    }
-  }
   @media (max-width: 700px) {
     :root { --ui-pad: var(--ui-gap); }
     body :is(input,select,textarea) { font-size: 16px; }
@@ -158,11 +148,46 @@
       background:color-mix(in srgb,var(--rf38-surface) 85%,transparent);
       -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
     }
-    #rfSuiteBar {background:color-mix(in srgb,var(--rf38-surface) 92%,transparent);
-      -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}
+
   }
 }
 @media (forced-colors:active) {
   .overview-intro::after {display:none;}
   #rfSuiteBar .rf-suite-link[aria-current="page"] {outline:2px solid Highlight;outline-offset:-2px;}
+}
+
+/* Keep navigation opaque even when the device supports backdrop filters.
+   The task cards keep their translucent surfaces. */
+@media screen {
+  html body[data-rf-ui] :is(header.topbar,header.account-topbar,header.sb-header,header.top,#rfSuiteBar),
+  html body[data-rf-ui] :is(.sidebar,.account-rail,.rail) {
+    background:var(--rf38-surface) !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+    filter:none !important;
+  }
+  html body[data-rf-ui] :is(.sidebar,.account-rail,.rail) {
+    background:var(--rf38-rail) !important;
+  }
+  html body[data-rf-ui] :is(.brand,.mobile-header-brand,.account-mobile-header-brand,.rf-mobile-brand,.logo,.sb-brand,.account-rail-brand) img {
+    filter:none; box-shadow:none;
+  }
+}
+/* The installed iPhone can soften content below the reported safe inset.
+   Keep the first control row and the drawer logo below that band. */
+@media screen and (max-width: 600px) and (orientation: portrait) {
+  html.rf-home-screen {
+    --rf-clear-top:max(clamp(72px,12vh,104px),calc(env(safe-area-inset-top,0px) + 40px));
+  }
+  html.rf-home-screen body[data-rf-ui] :is(header.topbar,header.account-topbar,header.sb-header,header.top,.sidebar,.account-rail,.rail) {
+    box-sizing:border-box;
+    padding-top:var(--rf-clear-top) !important;
+  }
+  html.rf-home-screen body[data-rf-ui] :is(header.topbar,header.account-topbar,header.sb-header,header.top) {
+    height:auto !important; min-height:calc(var(--rf-clear-top) + 56px);
+  }
+  html.rf-home-screen body[data-rf-ui] :is(.sidebar,.rail,.account-rail) {
+    scroll-padding-top:var(--rf-clear-top);
+    overflow-y:auto;
+  }
 }
