@@ -311,3 +311,26 @@ html body[data-rf-ui] dialog.rf-viewer.rf-focus[open]{
  .rf-viewer.rf-focus .rf-dock{grid-area:3/2/4/3;border-top:1px solid var(--rf38-border)}
  .rf-viewer.rf-focus .rf-tools{grid-area:3/1/4/2}
 }
+
+
+/* Trade Signals price history */
+html body[data-rf-ui] .chart-card:has(#priceChart){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 8px;align-items:center;align-content:start;min-width:0;
+}
+.chart-card:has(#priceChart) :is(.chart-wrap,.chart-title,.chart-footer){grid-column:1/-1;min-width:0;margin:0}
+.chart-card:has(#priceChart) .chart-title{display:block}
+.chart-card:has(#priceChart) .chart-title h2{margin:0;line-height:1.25;font-size:20px}
+.chart-card #pricePeriod{margin-top:5px;color:var(--rf38-muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.chart-card:has(#priceChart) .chart-controls{min-width:0;flex-wrap:wrap;gap:6px;font-size:13px}
+html body[data-rf-ui] .chart-card select#barInterval{width:auto;min-width:0;min-height:44px;flex:1;max-width:135px;font-size:16px;padding:6px 8px}
+html body[data-rf-ui] .chart-card button.rf-expand{margin:0;padding:8px 10px;align-self:end;white-space:nowrap}
+.chart-card #priceKey:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:10px 14px;font-size:13px;line-height:1.45;color:var(--rf38-muted)}
+#priceKey strong{display:block;font-size:16px;font-weight:650;color:var(--rf38-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#priceKey i{display:inline-block;width:14px;vertical-align:middle;border-top:2px dashed;margin-right:6px}
+#priceKey details{grid-column:1/-1;border-top:1px solid var(--rf38-border)}
+#priceKey summary{cursor:pointer;padding:12px 0 4px;color:var(--rf38-primary);font-weight:600}
+#priceKey p{margin:7px 0 0;font:inherit;color:inherit}
+@media(max-width:380px){
+ .chart-card:has(#priceChart) .chart-controls label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .chart-card #priceKey:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 6px}
+}

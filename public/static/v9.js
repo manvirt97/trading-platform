@@ -266,7 +266,7 @@ for(const sym of ['SPY','NVDA','TSLA','SHOP']){const x=state.market.get(sym);con
 state.scanning=false;for(const id of ['scanButton']){$(id).disabled=false;$(id).innerHTML=id==='scanButton'?'Run watchlist scan ↗':'Open Opportunity Scanner <span>↗</span>'}
 toast(results.filter(x=>!x[1]?.error).length+' of '+results.length+' symbols analyzed. Review data age before acting.')}
 async function inspect(sym){setMonitor(false);state.symbol=sym;$('symbolInput').value=sym;setPage('signals');await runAnalysis()}
-function clearAnalysis(message){$('priceChart').rfSeries=null;$('priceChart').dispatchEvent(new Event('rf-series'));state.analysis=null;state.opportunity=null;state.agentRoom=null;resetAgentRoom(message);resetOpportunity(message);
+function clearAnalysis(message){$('priceKey').hidden=$('pricePeriod').hidden=true;$('priceChart').rfSeries=null;$('priceChart').dispatchEvent(new Event('rf-series'));state.analysis=null;state.opportunity=null;state.agentRoom=null;resetAgentRoom(message);resetOpportunity(message);
  window.dispatchEvent(new CustomEvent('rangeform:agent-report',{detail:{analysis:null,opportunity:null,agent_room:null}}));$('selectedPrice').textContent='—';$('selectedChange').textContent='Awaiting completed price bars';$('lastBarTime').textContent='—';$('indicatorScore').textContent='—';$('verdictCard').className='card verdict-card';$('verdictText').textContent=/429|quota|rate.limit|credit limit/i.test(message)?'DATA TEMPORARILY LIMITED':'MARKET DATA UNAVAILABLE';$('verdictDetail').textContent=message;$('verdictFactors').textContent='No verified technical evidence. No trade levels will be invented.';$('evidenceText').textContent='The model requires real completed candles and a valid provider response.';$('longCondition').textContent='Connect validated candles to determine a buy-watch trigger.';$('shortCondition').textContent='Connect validated candles to determine a bearish invalidation.';$('waitCondition').textContent='Avoid trading without fresh, verified market data.';$('chartPlaceholder').hidden=false;$('riskResults').textContent='Entry, stop and position size require valid completed bars.'}
 async function runAnalysis(options={}){if(monitor.busy)return;
  if(providerRetryAt>Date.now()){if(!options?.silent)toast('Provider quota paused. Retry after the cooldown shown in Settings.');return}const silent=options?.silent===true;
@@ -411,7 +411,7 @@ $('waitCondition').textContent=!r.fresh?'Last bar '+ageLabel(x.last_bar_utc)+'. 
 const expl=$('evidenceText');expl.replaceChildren();expl.append(create('p','',x.symbol+' on '+x.interval+': alignment '+x.score+'/100 based on historical bars from Twelve Data. Last completed bar '+stamp(x.last_bar_utc)+'. This is not a calibrated chance of success.'));
 for(const c of (x.components||[]).slice(0,6)){expl.append(create('div','evidence-row',(Number(c.impact)>0?'+':'')+c.impact+' · '+c.name+' — '+(c.reason||'Historical technical factor')))}
 if(rv!=null&&Number.isFinite(rv))expl.append(create('p','','Relative volume: '+number(rv,2)+'× average. Breakout participation should be checked independently.'));
-$('chartPlaceholder').hidden=false;try{drawChart(x);$('chartPlaceholder').hidden=true}catch{$('priceChart').rfSeries=null;$('priceChart').dispatchEvent(new Event('rf-series'));$('chartPlaceholder').hidden=false}
+$('chartPlaceholder').hidden=false;try{drawChart(x);$('chartPlaceholder').hidden=true}catch{$('priceKey').hidden=$('pricePeriod').hidden=true;$('priceChart').rfSeries=null;$('priceChart').dispatchEvent(new Event('rf-series'));$('chartPlaceholder').hidden=false}
 renderRisk()}
 function renderRisk(){const x=state.analysis,root=$('riskResults');root.replaceChildren();if(!x||x.data_quality!=='complete-ohlcv'){root.append(create('p','','Validated OHLCV and a scenario are needed for a hypothetical plan.'));return}
 if(state.opportunity?.status!=='BUY_WATCH'||state.agentRoom?.verdict!=='BUY_WATCH'||state.opportunity?.plan?.direction!=='long'){
@@ -423,23 +423,81 @@ if(!Number.isFinite(equity)||equity<=0||equity>1000000000||!Number.isFinite(risk
 const stop=Number(state.opportunity.plan.invalidation);if(!Number.isFinite(stop)||stop<=0||stop>=price){root.append(create('p','','Unable to derive a valid hypothetical long stop from historical support.'));return}
 const shares=Math.floor(Math.min((equity*risk/100)/(price-stop),equity/price)),target=price+2*(price-stop);
 const grid=create('div','risk-summary-grid');for(const [name,value] of [['Reference entry',money(price)],['Example stop',money(stop)],['Hypothetical target (2R)',money(target)],['Max shares (cash only)',String(Math.max(0,shares))],['Planned risk',money(shares*(price-stop))],['Reward : risk','2 : 1 before costs']]){const cell=create('div');cell.append(create('small','',name),create('strong','',value));grid.append(cell)}root.append(grid,create('p','', 'These are hypothetical levels based on the last completed bar. Stop gaps, commissions, currency and slippage can change losses.'))}
-function drawChart(x){const canvas=$('priceChart'),parent=canvas.parentElement;const bars=(x.bar_history||[]).slice(-74).filter(b=>[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(Number(v))));if(bars.length<10)throw Error('No candlestick history');canvas.rfSeries={rows:x.bar_history,title:x.symbol+' · '+x.interval};canvas.dispatchEvent(new Event('rf-series'));const cssW=parent.clientWidth,cssH=parent.clientHeight;if(cssW<30)return;let dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const w=cssW,h=cssH,left=14,right=85,top=26,bottom=46,volumeHeight=39,plotRight=w-right,priceBottom=h-bottom-volumeHeight;const min=Math.min(...bars.map(b=>Number(b.low))),max=Math.max(...bars.map(b=>Number(b.high))),span=Math.max(.01,max-min),pad=span*.12,maximumVolume=Math.max(1,...bars.map(b=>Number(b.volume)||0));
-const y=v=>top+(max+pad-v)/(span+pad*2)*(priceBottom-top),width=(plotRight-left)/bars.length,colors={up:css('--green'),down:css('--red'),grid:css('--line'),label:css('--secondary'),res:'#5385b9'};
-ctx.clearRect(0,0,w,h);ctx.strokeStyle=colors.grid;ctx.lineWidth=1;for(let i=0;i<5;i++){let Y=top+i*(priceBottom-top)/4;ctx.beginPath();ctx.moveTo(left,Y);ctx.lineTo(plotRight,Y);ctx.stroke();ctx.fillStyle=colors.label;ctx.font='11px DM Sans';const val=max+pad-i*(span+2*pad)/4;ctx.fillText(number(val,2),plotRight+9,Y+4)}
-for(let i=0;i<bars.length;i++){const b=bars[i],cx=left+(i+.5)*width,o=y(b.open),c=y(b.close),high=y(b.high),low=y(b.low),up=Number(b.close)>=Number(b.open);ctx.strokeStyle=ctx.fillStyle=up?colors.up:colors.down;ctx.beginPath();ctx.moveTo(cx,high);ctx.lineTo(cx,low);ctx.stroke();ctx.fillRect(cx-Math.min(width*.32,5),Math.min(o,c),Math.max(1,Math.min(width*.64,10)),Math.max(1,Math.abs(c-o)));
-const v=Math.max(0,Number(b.volume)||0),maxVol=maximumVolume;ctx.globalAlpha=.35;ctx.fillRect(cx-width*.28,priceBottom+13,Math.max(1,width*.55),v/maxVol*volumeHeight);ctx.globalAlpha=1}
-const levs=[[Number(x.indicators?.resistance20),colors.res,'PRIOR HIGH'],[Number(x.indicators?.support20),colors.down,'PRIOR LOW']];for(const [value,color,label]of levs){if(!Number.isFinite(value)||value<min-pad||value>max+pad)continue;const Y=y(value);ctx.strokeStyle=color;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(left,Y);ctx.lineTo(plotRight,Y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=color;ctx.font='bold 10px DM Sans';ctx.fillText(label,plotRight+5,Y-7)}
-// Conditional scenarios in a separate right-hand lane, never simulated OHLCV.
- const last=bars.at(-1),lastY=y(Number(last.close)),sourceX=plotRight-width/2,atr=Number(x.indicators?.atr14);
- if(Number.isFinite(atr)&&atr>0){
-  for(const [direction,colour,caption] of [[1,colors.up,'BULL CASE'],[-1,colors.down,'BEAR CASE']]){
-   const endX=Math.min(w-8,plotRight+52),endY=Math.max(top+12,Math.min(priceBottom-8,y(Number(last.close)+direction*atr)));
-   ctx.strokeStyle=colour;ctx.lineWidth=1.5;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(sourceX,lastY);ctx.quadraticCurveTo(plotRight+8,lastY,endX,endY);ctx.stroke();ctx.setLineDash([]);
-   ctx.fillStyle=colour;ctx.font='bold 9px DM Sans';ctx.fillText(caption,plotRight+7,Math.max(top+8,Math.min(priceBottom-2,endY+(direction===1?-7:11))));
-  }
+function drawChart(x){const canvas=$('priceChart'),parent=canvas.parentElement;const bars=(x.bar_history||[]).slice(-74).filter(b=>[b.open,b.high,b.low,b.close].every(v=>Number.isFinite(Number(v))));if(bars.length<10)throw Error('No candlestick history');canvas.rfSeries={rows:x.bar_history,title:x.symbol+' · '+x.interval};canvas.dispatchEvent(new Event('rf-series'));const cssW=parent.clientWidth,cssH=parent.clientHeight;if(cssW<30)return;const dpr=Math.min(3,window.devicePixelRatio||1);
+ canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+ const w=cssW,h=cssH,left=8,top=17,volumeHeight=38,priceBottom=h-46-volumeHeight;
+ const min=Math.min(...bars.map(b=>Number(b.low))),max=Math.max(...bars.map(b=>Number(b.high)));
+ const span=max-min||Math.abs(max)*.01||.01,pad=span*.12;
+ const maximumVolume=Math.max(1,...bars.map(b=>Number(b.volume)||0));
+ const digits=Math.min(10,Math.max(2,Math.ceil(-Math.log10(span/8))));
+ const fmt=v=>number(v,digits);
+ const colors={up:css('--green'),down:css('--red'),grid:css('--line'),label:css('--secondary'),res:'#5286c4'};
+ ctx.font='500 12px system-ui, sans-serif';ctx.textBaseline='middle';
+ const scaleWidth=Math.min(w*.38,Math.max(...[max+pad,min-pad].map(v=>ctx.measureText(fmt(v)).width))+18);
+ const plotRight=w-scaleWidth,width=(plotRight-left)/bars.length;
+ const y=v=>top+(max+pad-v)/(span+pad*2)*(priceBottom-top);
+ function horizontal(Y,color){
+  ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(left,Y);ctx.lineTo(plotRight,Y);ctx.stroke();
  }
- ctx.fillStyle=colors.label;ctx.font='10px DM Sans';for(let i=0;i<5;i++){let idx=Math.min(bars.length-1,Math.round(i*(bars.length-1)/4)),date=new Date(bars[idx].time||bars[idx].timestamp);if(Number.isFinite(+date))ctx.fillText(date.toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'UTC'}),left+idx*width-6,h-9)}
-ctx.fillStyle=colors.label;ctx.font='11px DM Sans';ctx.fillText('COMPLETED CANDLES ONLY · NO FORECAST',left,16);
+ ctx.textAlign='right';ctx.fillStyle=colors.label;
+ for(let i=0;i<5;i++){
+  const Y=top+i*(priceBottom-top)/4;
+  horizontal(Y,colors.grid);
+  ctx.fillText(fmt(max+pad-i*(span+2*pad)/4),w-7,Y,scaleWidth-12);
+ }
+ bars.forEach((b,i)=>{
+  const cx=left+(i+.5)*width,o=y(b.open),c=y(b.close),bw=Math.max(1,Math.min(width*.68,10));
+  ctx.strokeStyle=ctx.fillStyle=Number(b.close)>=Number(b.open)?colors.up:colors.down;
+  ctx.beginPath();ctx.moveTo(cx,y(b.high));ctx.lineTo(cx,y(b.low));ctx.stroke();
+  ctx.fillRect(cx-bw/2,Math.min(o,c),bw,Math.max(1,Math.abs(c-o)));
+  const v=Math.max(0,Number(b.volume)||0);
+  ctx.globalAlpha=.38;
+  ctx.fillRect(cx-bw/2,priceBottom+volumeHeight+12,bw,-v/maximumVolume*volumeHeight);
+  ctx.globalAlpha=1;
+ });
+ const key=$('priceKey'),period=$('pricePeriod'),wasOpen=!!key.querySelector('details[open]');
+ key.replaceChildren();
+ for(const [raw,color,name] of [[x.indicators?.resistance20,colors.res,'Prior high'],[x.indicators?.support20,colors.down,'Prior low']]){
+  if(raw==null||raw===''||!Number.isFinite(+raw))continue;
+  const item=create('div'),dash=create('i');
+  if(+raw>=min-pad&&+raw<=max+pad){
+   ctx.setLineDash([5,4]);horizontal(y(+raw),color);ctx.setLineDash([]);
+   dash.style.borderColor=color;item.append(dash);
+  }
+  item.append(name,create('strong','',fmt(+raw)));key.append(item);
+ }
+ const last=Number(bars.at(-1).close),atr=Number(x.indicators?.atr14);
+ if(Number.isFinite(atr)&&atr>0){
+  const example=create('details');
+  example.append(create('summary','','Example price moves'),
+   create('p','','The last close was '+fmt(last)+'. A move of '+fmt(atr)+' would take the price up to '+fmt(last+atr)+' or down to '+fmt(last-atr)+'.'),
+   create('p','','The example uses the average true range over 14 candles, a measure of price movement. It is not a forecast.'));
+  example.open=wasOpen;
+  key.append(example);
+ }
+ key.hidden=!key.childElementCount;
+ const dates=bars.map(b=>{
+  const t=b.time??b.timestamp;
+  const d=new Date(typeof t==='number'&&t<1e11?t*1000:t);
+  return t!=null&&Number.isFinite(+d)?d:null;
+ });
+ const day=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+ const clock=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'});
+ const first=dates[0],end=dates.at(-1),same=first&&end&&first.toISOString().slice(0,10)===end.toISOString().slice(0,10);
+ const when=first&&end?(same?day(first):day(first)+' – '+day(end))+' · UTC':'';
+ period.textContent=[x.symbol,when,'Completed candles only'].filter(Boolean).join(' · ');
+ period.hidden=false;
+ const slots=Math.max(2,Math.min(6,Math.floor((plotRight-left)/58)));
+ ctx.textAlign='center';ctx.fillStyle=colors.label;
+ const seen=new Set();let edge=0;
+ for(let i=0;i<slots;i++){
+  const idx=Math.round(i*(dates.length-1)/(slots-1)),d=dates[idx];if(!d)continue;
+  const label=same?clock(d):day(d),half=ctx.measureText(label).width/2;
+  const px=Math.max(left+half,Math.min(plotRight-half,left+(idx+.5)*width));
+  if(seen.has(label)||px-half<edge)continue;
+  ctx.fillText(label,px,h-15);seen.add(label);edge=px+half+7;
+ }
 }
 const css=name=>getComputedStyle(document.body).getPropertyValue(name).trim();
 function dateString(t){try{return new Date(t).toLocaleDateString('en-CA',{month:'short',day:'numeric'})}catch{return 'Unknown date'}}
@@ -562,7 +620,11 @@ $('settingsCheckProvider').onclick=async()=>{
  try{await loadProvider();toast('Provider configuration checked. Market quotes and exchange permissions are separate.')}
  finally{button.disabled=false;button.textContent='Check connection ↻'}
 };
-window.addEventListener('resize',()=>{if(state.analysis)drawChart(state.analysis)});
+function redrawPriceChart(){
+ if(state.analysis&&$('priceChart').rfSeries)drawChart(state.analysis);
+}
+window.addEventListener('resize',redrawPriceChart);
+new MutationObserver(redrawPriceChart).observe(document.documentElement,{attributes:true,attributeFilter:['data-rf-theme']});
 loadProvider();window.addEventListener('hashchange',routeFromHash);window.addEventListener('popstate',routeFromHash);
 // Account's shared symbol search links here with ?symbol=...#signals.
 // Preselect the ticker without an implicit paid provider request.

@@ -94,6 +94,11 @@ try {
     await page.screenshot({path:'artifacts/mobile/unified-v38-'+shot+'.png',fullPage:true});
    }
    if(width<=390 && route.endsWith('#overview')){
+    // Expose the real renderer only in this browser fixture.
+    await page.route('**/static/v9.js*',async route=>{
+     const response=await route.fetch();
+     await route.fulfill({response,body:(await response.text()).replace('function drawChart(x){','window.testPriceChart=x=>{state.analysis=x;drawChart(x)};function drawChart(x){')});
+    });
     await page.goto(base+'/v9.html#signals',{waitUntil:'domcontentloaded'});
     const expand=page.locator('.chart-card .rf-expand');
     await expand.waitFor({state:'visible'});
@@ -102,8 +107,26 @@ try {
     await page.evaluate(()=>{
      const chart=document.getElementById('priceChart');
      chart.rfSeries={title:'TEST · 5 min',rows:Array.from({length:60},(_,i)=>{const val=t=>+(137+t*.041+Math.sin(t*.3)*.66+Math.cos(t*.72)*.36+Math.sin(t*2.8)*.24).toFixed(2);const open=val(i), close=val(i+1);return {time:new Date(Date.UTC(2020,0,1,14,i*5)).toISOString(),open,close,high:Math.max(open,close)+.21,low:Math.min(open,close)-.18,volume:Math.round(12000+7500*Math.sin(i/3)+5900*Math.cos(i*2)**2)}})};
-     chart.dispatchEvent(new Event('rf-series'));
+     const ctx=chart.getContext('2d'),text=ctx.fillText.bind(ctx),labels=[];
+     ctx.fillText=(s,...rest)=>{labels.push(s);text(s,...rest)};
+     window.testPriceChart({symbol:'TEST',interval:'5 min',bar_history:chart.rfSeries.rows,
+      indicators:{resistance20:138.99,support20:138.97,atr14:.01}});
+     ctx.fillText=text;
+     document.getElementById('chartPlaceholder').hidden=true;
+     chart.dataset.labels=JSON.stringify(labels);
     });
+    const card=page.locator('.chart-card:has(#priceChart)');
+    const labels=JSON.parse(await card.locator('canvas').getAttribute('data-labels'));
+    assert.ok(labels.filter(t=>t.includes(':')).length>=2);
+    assert.equal(new Set(labels).size,labels.length);
+    assert.ok(labels.every(t=>/^[0-9.:]+$/.test(t)));
+    assert.ok(await card.evaluate(c=>c.scrollWidth<=c.clientWidth+1));
+    assert.match(await card.locator('#priceKey').innerText(),/Prior high/);
+    await page.evaluate(()=>window.RangeformTheme.apply('light'));
+    await card.screenshot({path:'artifacts/mobile/inline-'+width+'.png'});
+    await card.locator('summary').click();
+    await page.evaluate(()=>window.RangeformTheme.apply('dark'));
+    await card.screenshot({path:'artifacts/mobile/inline-dark-'+width+'.png'});
     await expand.click();
     const dialog=page.locator('dialog.rf-viewer');
     await dialog.waitFor();

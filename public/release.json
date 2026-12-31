@@ -1,5 +1,5 @@
 {
-  "version": "46",
-  "build": "rangeform-v46-price-scale",
-  "description": "Drag the right price scale up or down in expanded charts. Double-tap to fit prices."
+  "version": "47",
+  "build": "rangeform-v47-chart-clarity",
+  "description": "Clear price history, readable time labels and separate explanations for price levels and examples."
 }
